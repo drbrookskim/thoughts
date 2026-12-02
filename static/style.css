@@ -813,7 +813,10 @@ html, body {
     position: relative;
     width: 100%;
     height: 100%;
-    background: var(--bg-base);
+    background: radial-gradient(circle at 50% 45%, #f8f7fa 0%, #ebe5e6 100%);
+}
+.theme-dark .graph-view {
+    background: radial-gradient(circle at 50% 45%, #1e1e24 0%, #141418 100%);
 }
 
 #graph-canvas {

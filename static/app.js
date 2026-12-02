@@ -925,21 +925,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         graphSignature = signature;
 
-        const labelColor = isDark ? '#cccccc' : '#4b5563';
-        const conceptFill = isDark ? '#5a5f6a' : '#c9ced8';
-        // Fallback only — used when an edge's source node has no category to read a
-        // colour from, which should not happen once the legend has loaded.
-        const edgeIdle = isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(17, 24, 39, 0.12)';
-        // getComputedStyle hands back "rgb(r, g, b)"; edges want that tinted and
-        // translucent rather than the flat dot colour, or 699 of them stacked over each
-        // other read as a solid smear instead of a graph.
+        // Obsidian Graph View palette: clean hairline threads, muted concept nodes,
+        // and signature Obsidian violet (#a882ff / #7f6df2) focus highlight.
+        const labelColor = isDark ? '#dcddde' : '#2e3338';
+        const conceptFill = isDark ? '#6c6f7a' : '#b8bec9';
+        const edgeIdle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(17, 24, 39, 0.12)';
         function tint(rgbString, alpha) {
             const m = rgbString.match(/[\d.]+/g);
             return m ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : edgeIdle;
         }
-        // The focused subgraph has to read as a different layer, not a lighter shade of
-        // the same one — that contrast is the whole point of the hover state.
-        const edgeFocus = isDark ? '#4facfe' : '#2f7fd4';
+        const edgeFocus = isDark ? '#a882ff' : '#7f6df2';
 
         // Read straight off the legend swatches. This used to be a second palette here
         // in the script, and all seven colours had drifted from the ones the legend
@@ -1026,16 +1021,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 id: 'e' + idx,
                 from: edge.from,
                 to: edge.to,
-                arrows: edge.to.charAt(0) === 'c'
-                    ? { to: { enabled: true, scaleFactor: 0.35 } }
-                    : undefined,
+                // Obsidian Graph View uses clean undirected hairline threads without arrowheads
+                arrows: undefined,
                 color: {
-                    color: sourceMeta ? tint(sourceMeta.color, isDark ? 0.30 : 0.35) : edgeIdle,
-                    // Dragging selects the node and, via selectConnectedEdges, its edges —
-                    // drawn in this colour instead of the global default. Per edge rather
-                    // than a single options.edges.color.highlight, which would paint every
-                    // dragged node's edges the same fixed hue no matter whose they are.
-                    highlight: sourceMeta ? tint(sourceMeta.color, isDark ? 0.85 : 0.9) : edgeIdle
+                    color: edgeIdle,
+                    highlight: edgeFocus
                 }
             };
         });
@@ -1050,26 +1040,19 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             nodes: {
                 shape: 'dot',
-                borderWidth: 1.5,
+                borderWidth: 0,
+                borderWidthSelected: 2,
                 scaling: {
-                    min: 3,
-                    max: 20,
-                    label: { enabled: true, min: 9, max: 17, drawThreshold: 6 }
+                    min: 2.5,
+                    max: 16,
+                    label: { enabled: true, min: 9, max: 16, drawThreshold: 7 }
                 }
             },
             edges: {
-                width: 1,
-                // vis already redraws the hovered node's edges in this colour, which is
-                // the whole focus effect — the per-edge dataset writes it used to take
-                // were overwritten by this at draw time anyway. highlight (the drag/select
-                // state) is deliberately not set here — each edge carries its own in the
-                // dataset above, so a dragged node's edges match that node's colour
-                // instead of every drag painting the same fixed hue.
+                width: 0.85,
                 color: { hover: edgeFocus },
-                hoverWidth: 1,
-                selectionWidth: 1,
-                // Straight lines: 1257 curved edges cost more to draw than they add, and
-                // Obsidian draws its own straight.
+                hoverWidth: 1.5,
+                selectionWidth: 1.5,
                 smooth: false
             },
             interaction: {
