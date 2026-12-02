@@ -498,13 +498,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (writeView) writeView.classList.add('hidden');
         setSidebarCollapsed(false);
 
-        if (activeArticleId) {
-            articleView.classList.remove('hidden');
-            welcomeView.classList.add('hidden');
-        } else {
-            welcomeView.classList.remove('hidden');
-            articleView.classList.add('hidden');
-        }
+        activeArticleId = null;
+        document.querySelectorAll('.article-item.active').forEach((el) => el.classList.remove('active'));
+        welcomeView.classList.remove('hidden');
+        articleView.classList.add('hidden');
     });
 
     if (tabWriteBtn) {
@@ -1606,10 +1603,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 🎬 INITIAL STARTUP
     // ==========================================================================
     loadArticles().then(() => {
-        // Automatically open the most recent article on first load
-        if (articles.length > 0 && !activeArticleId) {
-            selectArticle(articles[0].id, false, false);
-        }
+        // Keep All Posts gallery visible on initial load instead of auto-opening a single article
         // Run light check silently in background only after articles are loaded
         checkBrunchSync();
     });
