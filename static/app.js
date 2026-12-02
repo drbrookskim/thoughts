@@ -1145,6 +1145,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!bodies) return;
 
                 const t = reduceMotion ? 0 : now * 0.0008;
+                if (waterDrag) {
+                    waterDrag.smoothDx += (waterDrag.dx - waterDrag.smoothDx) * 0.16;
+                    waterDrag.smoothDy += (waterDrag.dy - waterDrag.smoothDy) * 0.16;
+                }
                 const ids = Object.keys(waterHomes);
                 for (let i = 0; i < ids.length; i++) {
                     const id = ids[i];
@@ -1166,16 +1170,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     let pullY = 0;
                     if (waterDrag && waterDrag.pulls[id]) {
                         const p = waterDrag.pulls[id];
-                        pullX = waterDrag.dx * p;
-                        pullY = waterDrag.dy * p;
+                        pullX = waterDrag.smoothDx * p;
+                        pullY = waterDrag.smoothDy * p;
                     }
 
                     const targetX = home.x + floatX + pullX;
                     const targetY = home.y + floatY + pullY;
 
                     const v = waterVel[id];
-                    v.vx = (v.vx + (targetX - body.x) * 0.065) * 0.80;
-                    v.vy = (v.vy + (targetY - body.y) * 0.065) * 0.80;
+                    v.vx = (v.vx + (targetX - body.x) * 0.032) * 0.88;
+                    v.vy = (v.vy + (targetY - body.y) * 0.032) * 0.88;
                     body.x += v.vx;
                     body.y += v.vy;
                 }
@@ -1197,17 +1201,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pulls = {};
                 const hop1 = graphAdjacency[draggedId] || new Set();
                 hop1.forEach(n1 => {
-                    if (n1 !== draggedId) pulls[n1] = 0.54;
+                    if (n1 !== draggedId) pulls[n1] = 0.50;
                 });
                 hop1.forEach(n1 => {
                     (graphAdjacency[n1] || new Set()).forEach(n2 => {
-                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.26;
+                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.27;
                     });
                 });
                 Object.keys(pulls).forEach(n2 => {
-                    if (pulls[n2] === 0.26) {
+                    if (pulls[n2] === 0.27) {
                         (graphAdjacency[n2] || new Set()).forEach(n3 => {
-                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.11;
+                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.13;
+                        });
+                    }
+                });
+                Object.keys(pulls).forEach(n3 => {
+                    if (pulls[n3] === 0.13) {
+                        (graphAdjacency[n3] || new Set()).forEach(n4 => {
+                            if (n4 !== draggedId && pulls[n4] === undefined) pulls[n4] = 0.05;
                         });
                     }
                 });
@@ -1218,6 +1229,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     startY: home.y,
                     dx: 0,
                     dy: 0,
+                    smoothDx: 0,
+                    smoothDy: 0,
                     pulls,
                 };
             });
