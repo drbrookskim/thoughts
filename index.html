@@ -136,19 +136,9 @@
                 </div>
             </div>
 
-            <!-- Welcome View (Default when reader tab is active but no article chosen) -->
-            <div class="welcome-view" id="welcome-view">
-                <div class="welcome-content">
-                    <div class="welcome-illustration">
-                        <i class="fa-solid fa-book-open-reader"></i>
-                    </div>
-                    <h2>Dr. Brooks Thoughts 대시보드</h2>
-                    <p>좌측 목록에서 기사를 선택하시거나 그래프 상의 노드를 클릭하시면<br>우아한 가독성의 프리미엄 리더 뷰어로 즉시 연결됩니다.</p>
-                    <div class="welcome-stats">
-                        <span class="badge"><i class="fa-solid fa-clock-rotate-left"></i> 전체 기사 연동</span>
-                        <span class="badge"><i class="fa-solid fa-wand-magic-sparkles"></i> Astro Hydration 클리너 적용</span>
-                    </div>
-                </div>
+            <!-- Welcome / All Posts Gallery View (Default when reader tab is active) -->
+            <div class="welcome-view" id="welcome-view" style="padding: 0; align-items: stretch; justify-content: stretch;">
+                <iframe id="posts-gallery-frame" src="./posts.html?embed=1" title="All Posts 글보기" style="width: 100%; height: 100%; border: none; display: block; flex: 1;"></iframe>
             </div>
 
             <!-- Active Article View -->

@@ -1407,6 +1407,15 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('drbrooks-theme', 'light');
         }
         
+        // Sync embedded All Posts gallery theme
+        const postsFrame = document.getElementById('posts-gallery-frame');
+        if (postsFrame && postsFrame.contentWindow) {
+            postsFrame.contentWindow.postMessage({
+                type: 'drbrooks-theme',
+                dark: document.documentElement.classList.contains('theme-dark'),
+            }, '*');
+        }
+
         // Refresh knowledge graph with new theme colors
         if (typeof networkInstance !== 'undefined' && networkInstance && typeof articles !== 'undefined' && articles.length > 0) {
             initKnowledgeGraph(articles);

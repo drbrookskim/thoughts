@@ -761,6 +761,11 @@
     }
 
     const params = new URLSearchParams(window.location.search);
+    const isEmbed = params.get('embed') === '1';
+    if (isEmbed) {
+      const backBtn = document.querySelector('.back-pill');
+      if (backBtn) backBtn.style.display = 'none';
+    }
     const initialCat = params.get('cat');
     let activeCat = (initialCat && (initialCat === 'Popular' || categories[initialCat])) ? initialCat : 'All';
     let sortMode = 'latest';
@@ -1136,7 +1141,18 @@
       if (typeof renderAll === 'function') renderAll();
       if (typeof updateShelfPerspective === 'function') requestAnimationFrame(updateShelfPerspective);
     }
-    if (localStorage.getItem('drbrooks-atelier-theme') === 'dark') applyTheme(true);
+    if (isEmbed) {
+      const mainTheme = localStorage.getItem('drbrooks-theme') || 'light';
+      const prefersDark = mainTheme === 'dark' || (mainTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (prefersDark) applyTheme(true);
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'drbrooks-theme') {
+          applyTheme(Boolean(e.data.dark));
+        }
+      });
+    } else if (localStorage.getItem('drbrooks-atelier-theme') === 'dark') {
+      applyTheme(true);
+    }
     themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
 
     // PageFlip Book Modal
