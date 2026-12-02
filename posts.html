@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Posts · Dr. Brooks Thoughts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      /* Light Mode Palette: #EBE5E6, #000000, #1E4551, #E6BC60, #D1C3F6 */
+      --bg: #EBE5E6;
+      --bg-radial: radial-gradient(circle at 50% 18%, #F5F1F2 0%, #EBE5E6 78%);
+      --dot-color: rgba(30, 69, 81, 0.08);
+      --surface: #FFFFFF;
+      --surface-soft: #E2DBDD;
+      --ink: #000000;
+      --muted: #4A5559;
+      --border: rgba(0, 0, 0, 0.09);
+      --border-strong: rgba(30, 69, 81, 0.28);
+      --header-bg: rgba(235, 229, 230, 0.86);
+      --shelf-top: linear-gradient(to bottom, #FFFFFF 0%, #EBE5E6 100%);
+      --shelf-edge: #C7BDC0;
+      --shelf-shadow: 0 22px 34px -10px rgba(30, 69, 81, 0.22), 0 8px 14px -6px rgba(0, 0, 0, 0.12);
+      --card-shadow: 0 14px 24px -8px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.1);
+      --accent: #1E4551;
+      --accent-warm: #E6BC60;
+      --accent-soft: #D1C3F6;
+    }
+
+    body.dark {
+      /* Dark Mode Palette: #1F1F23, #FFFFFF, #F6EF52, #3F3E41, #A6AC8F */
+      --bg: #1F1F23;
+      --bg-radial: radial-gradient(circle at 50% 18%, #2A2A2F 0%, #1F1F23 80%);
+      --dot-color: rgba(166, 172, 143, 0.1);
+      --surface: #3F3E41;
+      --surface-soft: #2E2D31;
+      --ink: #FFFFFF;
+      --muted: #A6AC8F;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(246, 239, 82, 0.38);
+      --header-bg: rgba(31, 31, 35, 0.86);
+      --shelf-top: linear-gradient(to bottom, #4C4B4F 0%, #3F3E41 100%);
+      --shelf-edge: #161619;
+      --shelf-shadow: 0 24px 40px -8px rgba(0, 0, 0, 0.72), 0 8px 16px -6px rgba(0, 0, 0, 0.52);
+      --card-shadow: 0 18px 30px -8px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.4);
+      --accent: #F6EF52;
+      --accent-warm: #F6EF52;
+      --accent-soft: #A6AC8F;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(var(--dot-color) 1px, transparent 1px),
+        var(--bg-radial);
+      background-size: 22px 22px, 100% 100%;
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Top Bar + StockSnap Category Line */
+    .site-header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-main {
+      max-width: 1440px; margin: 0 auto;
+      padding: 13px 28px;
+      display: grid;
+      grid-template-columns: auto minmax(220px, 460px) auto;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .brand-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .back-pill {
+      text-decoration: none;
+      font-size: 12px; font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 999px;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .back-pill:hover { color: var(--ink); border-color: var(--border-strong); }
+    .brand-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 23px; font-weight: 400; letter-spacing: 0.01em; line-height: 1;
+      white-space: nowrap;
+    }
+
+    .search-box {
+      position: relative; display: flex; align-items: center;
+    }
+    .search-icon {
+      position: absolute; left: 15px; color: var(--muted); font-size: 14px; pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit; font-size: 13px;
+      padding: 9px 40px 9px 38px;
+      border-radius: 999px; outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .search-kbd {
+      position: absolute; right: 12px;
+      font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted);
+      background: var(--surface-soft); padding: 2px 7px; border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .header-actions {
+      display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+    }
+    .count-badge {
+      font-family: 'Geist Mono', monospace;
+      font-size: 12px; color: var(--muted); white-space: nowrap;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink);
+      font-size: 12px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+
+    /* StockSnap-style Popular / Category Line */
+    .category-rail-wrap {
+      max-width: 1440px; margin: 0 auto;
+      padding: 0 28px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px;
+    }
+    .category-rail {
+      display: flex; align-items: center; gap: 7px;
+      overflow-x: auto; scrollbar-width: none; padding: 2px 0;
+    }
+    .category-rail::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted);
+      font-size: 12.5px; font-weight: 500;
+      padding: 6px 14px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+    }
+    .cat-pill:hover { color: var(--ink); border-color: var(--border-strong); transform: translateY(-1px); }
+    .cat-pill.active { background: var(--ink); color: var(--bg); border-color: transparent; font-weight: 600; }
+    .cat-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .sort-select {
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 7px 12px; border-radius: 10px; cursor: pointer; outline: none;
+    }
+
+    @media (max-width: 860px) {
+      .header-main { grid-template-columns: 1fr auto; }
+      .search-box { grid-column: 1 / -1; order: 3; }
+    }
+
+    /* Melius-inspired Hero + 3D Perspective Ribbon */
+    .hero-section {
+      max-width: 1440px; margin: 0 auto;
+      padding: 34px 28px 18px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero-eyebrow {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .hero-title {
+      font-family: 'Paperlogy', 'Noto Sans KR', sans-serif;
+      font-size: clamp(28px, 3.4vw, 44px);
+      font-weight: 700; line-height: 1.25; letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .hero-sub {
+      font-size: 14px; color: var(--muted); max-width: 540px; margin: 0 auto 26px;
+    }
+
+    .ribbon-stage {
+      perspective: 1400px;
+      padding: 30px 24px 30px;
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .ribbon-stage::-webkit-scrollbar { display: none; }
+
+    .ribbon-card {
+      flex: 0 0 132px;
+      height: 158px;
+      border-radius: 14px;
+      padding: 13px;
+      color: #F8FAFC;
+      display: flex; flex-direction: column; justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      position: relative; overflow: hidden;
+      box-shadow: var(--card-shadow);
+      border: 2px solid transparent;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.25s ease, opacity 0.25s ease;
+    }
+    .ribbon-card:hover {
+      transform: translateY(-10px) scale(1.06) rotateY(0deg) !important;
+      z-index: 10;
+      box-shadow: 0 24px 40px -10px rgba(0, 0, 0, 0.4);
+    }
+    .ribbon-card.active {
+      transform: translateY(-12px) scale(1.08) rotateY(0deg) !important;
+      z-index: 12;
+      border-color: #FFFFFF;
+      box-shadow: 0 26px 44px -10px rgba(37, 99, 235, 0.48), 0 0 0 3px var(--accent);
+    }
+    .ribbon-cat {
+      font-family: 'Geist Mono', monospace;
+      font-size: 9.5px; opacity: 0.85; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .ribbon-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 15px; font-weight: 700; line-height: 1.3;
+      word-break: keep-all;
+    }
+    .ribbon-date {
+      font-family: 'Geist Mono', monospace;
+      font-size: 10px; opacity: 0.78;
+    }
+
+    /* Shopify Editions-inspired Physical Studio Shelves */
+    .shelves-wrap {
+      max-width: 1360px; margin: 0 auto;
+      padding: 18px 28px 100px;
+      display: flex; flex-direction: column; gap: 56px;
+    }
+
+    .shelf-row {
+      position: relative;
+      display: flex; flex-direction: column;
+      perspective: 1100px;
+      transform-style: preserve-3d;
+    }
+    .shelf-cards {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 24px;
+      padding: 0 28px;
+      position: relative; z-index: 2;
+      align-items: end;
+      transform-origin: bottom center;
+      will-change: transform;
+    }
+    @media (max-width: 1239px) { .shelf-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 959px)  { .shelf-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 639px)  { .shelf-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 12px; } }
+
+    .shelf-ledge {
+      height: 12px;
+      width: 100%;
+      position: relative; z-index: 1;
+      margin-top: -2px;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .shelf-face {
+      position: absolute; left: 0; right: 0;
+      backface-visibility: hidden;
+    }
+    .shelf-face-front {
+      top: 0; height: 12px;
+      background: var(--shelf-top);
+      border-top: 1px solid rgba(255, 255, 255, 0.85);
+      border-bottom: 1px solid var(--shelf-edge);
+      border-radius: 2px;
+      box-shadow: var(--shelf-shadow);
+      transform: translateZ(22px);
+    }
+    .shelf-face-top {
+      bottom: 100%; height: 44px;
+      background: linear-gradient(to bottom, #D7CFD2 0%, #FFFFFF 85%);
+      transform-origin: bottom center;
+      transform: translateZ(22px) rotateX(90deg);
+    }
+    .shelf-face-bottom {
+      top: 100%; height: 44px;
+      background: linear-gradient(to top, #9D9295 0%, #CFC7CA 85%);
+      transform-origin: top center;
+      transform: translateZ(22px) rotateX(-90deg);
+    }
+    body.dark .shelf-face-front {
+      border-top-color: rgba(255, 255, 255, 0.16);
+    }
+    body.dark .shelf-face-top {
+      background: linear-gradient(to bottom, #262528 0%, #4E4D51 85%);
+    }
+    body.dark .shelf-face-bottom {
+      background: linear-gradient(to top, #121215 0%, #2B2A2E 85%);
+    }
+
+    /* Floating TOP Button */
+    .top-btn {
+      position: fixed; right: 28px; bottom: 28px; z-index: 40;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 16px; border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--header-bg); backdrop-filter: blur(14px);
+      color: var(--ink);
+      font-family: 'Geist Mono', monospace;
+      font-size: 12px; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+      opacity: 0; pointer-events: none; transform: translateY(10px);
+      transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.2s ease;
+    }
+    .top-btn.visible {
+      opacity: 1; pointer-events: auto; transform: translateY(0);
+    }
+    .top-btn:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+    }
+
+    /* Edition / Book Cover Card resting on the shelf */
+    .edition-card {
+      aspect-ratio: 1 / 1.06;
+      border-radius: 8px 8px 3px 3px;
+      padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer;
+      position: relative; overflow: hidden;
+      color: #F8FAFC;
+      box-shadow: var(--card-shadow);
+      transform-origin: bottom center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .edition-card:hover {
+      transform: translateY(-10px) scale(1.025);
+      box-shadow: 0 26px 42px -10px rgba(15, 23, 42, 0.42);
+      z-index: 8;
+    }
+
+    /* Subtle graphic art motif inside each cover */
+    .edition-motif {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.28;
+      transition: transform 0.45s ease, opacity 0.3s ease;
+    }
+    .edition-card:hover .edition-motif {
+      transform: scale(1.08); opacity: 0.42;
+    }
+
+    .edition-top {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px;
+    }
+    .edition-cat {
+      font-size: 10.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .edition-id {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px; opacity: 0.8;
+    }
+
+    .edition-mid {
+      position: relative; z-index: 2;
+      margin: auto 0;
+    }
+    .edition-title {
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+      font-size: clamp(14.5px, 1.35vw, 18px);
+      font-weight: 700; line-height: 1.38;
+      letter-spacing: -0.02em; word-break: keep-all;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .edition-foot {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: 'Geist Mono', monospace;
+      font-size: 10.5px; opacity: 0.82;
+    }
+
+    /* Hover Excerpt Overlay */
+    .edition-hover {
+      position: absolute; inset: 0; z-index: 3;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0; transition: opacity 0.22s ease;
+    }
+    .edition-card:hover .edition-hover { opacity: 1; }
+    .eh-excerpt {
+      font-size: 12.5px; line-height: 1.6; color: #E2E8F0;
+      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .eh-cta {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11.5px; font-weight: 600; color: #38BDF8;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .empty-state {
+      text-align: center; padding: 80px 20px; color: var(--muted); font-size: 15px;
+    }
+
+    /* PageFlip Book Modal (Kokonut UI port - 8-inch responsive & full text) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      transition: opacity 0.32s ease;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.visible { opacity: 1; }
+
+    .book-modal-shell {
+      position: relative;
+      width: min(1160px, 94vw, calc((100vh - 130px) * 1.5));
+      display: flex; flex-direction: column; align-items: center;
+      gap: 14px;
+      transform-origin: center center;
+      will-change: transform, opacity;
+    }
+    .book-modal-topbar {
+      width: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      color: #F8FAFC; font-size: 12.5px;
+    }
+    .book-modal-meta { font-family: 'Geist Mono', monospace; opacity: 0.85; }
+    .book-modal-actions { display: flex; align-items: center; gap: 8px; }
+    .book-top-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.55);
+      color: #F8FAFC; font-size: 12px; font-weight: 600;
+      padding: 6px 13px; border-radius: 999px;
+      cursor: pointer; text-decoration: none;
+      transition: background 0.2s ease;
+    }
+    .book-top-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .pf-frame {
+      display: flex; width: 100%;
+      flex-direction: column; align-items: center; overflow-x: clip;
+    }
+    .pf-slider {
+      flex-shrink: 0; width: 100%; border-radius: 4px;
+      transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .pf-slider.pf-single { width: 200%; align-self: flex-start; transition: none; }
+    .pf-book {
+      position: relative; aspect-ratio: 3 / 2; width: 100%;
+      touch-action: none; user-select: none;
+    }
+    .pf-shadow-wrap { position: absolute; inset: 0; pointer-events: none; }
+    .pf-paper {
+      container-type: inline-size;
+      position: absolute; top: 0; height: 100%; width: 50%;
+      transform-origin: top left; overflow: hidden;
+      background: #fbfaf7; color: #18181b;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    body.dark .pf-paper {
+      background: #18181b; color: #f4f4f5;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+    .pf-paper.pf-back { background: #f1efe9; }
+    body.dark .pf-paper.pf-back { background: #27272a; }
+    .pf-side-left {
+      left: 0; border-radius: 4px 0 0 4px;
+      box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+    .pf-side-right {
+      left: 50%; border-radius: 0 4px 4px 0;
+      box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+    .pf-inner { width: 100%; height: 100%; }
+    .pf-inner.pf-flipped { transform: scaleX(-1); }
+    .pf-content { width: 100%; height: 100%; }
+
+    .pf-gutter { pointer-events: none; position: absolute; top: 0; bottom: 0; width: 8%; }
+    .pf-gutter-left { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.07), transparent); }
+    .pf-gutter-right { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.07), transparent); }
+    body.dark .pf-gutter-left { background: linear-gradient(to left, rgba(0, 0, 0, 0.42), transparent); }
+    body.dark .pf-gutter-right { background: linear-gradient(to right, rgba(0, 0, 0, 0.42), transparent); }
+
+    .pf-nav {
+      margin-top: 16px; display: flex; align-items: center; gap: 12px;
+      font-size: 12px; color: rgba(248, 250, 252, 0.85);
+    }
+    .pf-indicator { min-width: 84px; text-align: center; font-family: 'Geist Mono', monospace; font-variant-numeric: tabular-nums; }
+    .pf-nav-btn {
+      width: 34px; height: 34px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.55); color: #fff; cursor: pointer;
+    }
+    .pf-nav-btn svg { width: 16px; height: 16px; }
+    .pf-nav-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .pf-nav-btn[aria-disabled="true"] { opacity: 0.3; cursor: default; pointer-events: none; }
+
+    .book-cover {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; height: 100%; padding: 10cqw; text-align: center;
+      color: #f3efe4; position: relative;
+    }
+    .book-cover-cat {
+      font-family: 'Geist Mono', monospace;
+      font-size: 3cqw; letter-spacing: 0.2em; text-transform: uppercase;
+      opacity: 0.8; margin-bottom: 4cqw;
+    }
+    .book-cover-title {
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+      font-size: 6.2cqw; font-weight: 700; line-height: 1.35;
+      letter-spacing: -0.02em; word-break: keep-all;
+    }
+    .book-cover-rule { width: 12cqw; height: 1px; background: rgba(243, 239, 228, 0.45); margin: 5cqw 0; }
+    .book-cover-meta { font-family: 'Geist Mono', monospace; font-size: 2.9cqw; opacity: 0.78; }
+    .book-cover-hint { position: absolute; bottom: 7cqw; font-size: 2.7cqw; opacity: 0.6; letter-spacing: 0.08em; }
+
+    .book-page {
+      display: flex; flex-direction: column; width: 100%; height: 100%;
+      padding: 5.5cqw 7cqw 3.5cqw;
+    }
+    .book-page-head {
+      font-family: 'Geist Mono', monospace;
+      font-size: 2.4cqw; color: var(--muted);
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 1.4cqw;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .book-page-rule { width: 9cqw; height: 1px; background: var(--accent); opacity: 0.55; margin-bottom: 2cqw; }
+    .book-page-body {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 2.78cqw; line-height: 1.82;
+      color: inherit; flex: 1; overflow: hidden;
+      display: flex; flex-direction: column; gap: 2cqw;
+      word-break: keep-all;
+    }
+    .book-page-num {
+      margin-top: auto; padding-top: 1.5cqw; text-align: center;
+      font-family: 'Geist Mono', monospace; font-size: 2.6cqw; color: var(--muted);
+    }
+
+    .book-back-related { margin-top: 4cqw; display: flex; flex-direction: column; gap: 2cqw; width: 100%; }
+    .book-rel-link {
+      border: 1px solid rgba(243, 239, 228, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3efe4; font-size: 2.9cqw;
+      padding: 2.2cqw 3cqw; border-radius: 6px;
+      cursor: pointer; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .book-rel-link:hover { background: rgba(255, 255, 255, 0.18); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-main">
+      <div class="brand-wrap">
+        <a class="back-pill" href="./index.html">← Graph Home</a>
+        <span class="brand-title">Dr. Brooks Editions</span>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="search-input" class="search-input" type="search" placeholder="사유, 키워드, 제목 검색..." autocomplete="off" />
+        <span class="search-kbd">/</span>
+      </div>
+
+      <div class="header-actions">
+        <span class="count-badge" id="total-badge">182 Editions</span>
+        <select class="sort-select" id="sort-select" aria-label="Sort posts">
+          <option value="latest">최신순 (Latest)</option>
+          <option value="popular">인기·연결순 (Popular)</option>
+          <option value="depth">긴 글순 (Deep Read)</option>
+        </select>
+        <button class="theme-btn" id="theme-toggle">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Melius-inspired Hero + 3D Perspective Category Tiles -->
+  <section class="hero-section">
+    <div class="hero-eyebrow" id="hero-eyebrow">CURATED ARCHIVE · 182 ESSAYS</div>
+    <h1 class="hero-title" id="section-heading">사유의 서재, 모든 기록들</h1>
+    <p class="hero-sub">주제 타일을 선택해 서재 선반을 탐색하고, 표지를 눌러 책장을 넘기듯 읽어보세요.</p>
+    <div class="ribbon-stage" id="ribbon-stage" aria-label="Topic categories"></div>
+  </section>
+
+  <!-- Shopify Editions-inspired Physical Shelves -->
+  <main class="shelves-wrap" id="shelves-wrap"></main>
+  <div class="empty-state" id="empty-state" style="display:none;">
+    검색어나 카테고리에 해당하는 에디션이 없습니다.
+  </div>
+
+  <button type="button" class="top-btn" id="scroll-top-btn" aria-label="Scroll to top">↑ TOP</button>
+
+  <!-- Kokonut UI PageFlip Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="book-modal-shell">
+      <div class="book-modal-topbar">
+        <span class="book-modal-meta" id="book-modal-meta"></span>
+        <div class="book-modal-actions">
+          <a class="book-top-btn" id="modal-link" href="#" target="_blank" rel="noopener">브런치 원문 ↗</a>
+          <button class="book-top-btn" id="modal-close" type="button">✕ 닫기</button>
+        </div>
+      </div>
+      <div id="pageflip-mount" style="width:100%;display:flex;justify-content:center;"></div>
+    </div>
+  </div>
+
+  <script src="./static/page-flip.js"></script>
+  <script>
+    let articles = [];
+    const categories = {
+      '기획론': '#3B82F6',
+      '상품기획': '#10B981',
+      'AI와 기술': '#8B5CF6',
+      '사고와 언어': '#06B6D4',
+      '인간과 심리': '#F59E0B',
+      '관계와 사회': '#EC4899',
+      '경제와 가치': '#6366F1',
+    };
+    let articleMap = new Map();
+    const neighborMap = new Map();
+    const fullTextCache = new Map();
+
+    function cleanMarkdownToBookText(md) {
+      if (!md) return '';
+      const lines = md.splitlines ? md.splitlines() : md.split(/\r?\n/);
+      const bodyLines = [];
+      let started = false;
+      for (const line of lines) {
+        const s = line.trim();
+        if (!started) {
+          if (!s || s.startsWith('#') || s.startsWith('- **') || s === '---') continue;
+          started = true;
+        }
+        if (s === '---' || s.startsWith('![')) continue;
+        let clean = line.replace(/\s+$/, '');
+        clean = clean.replace(/\*\*(.*?)\*\*/g, '$1');
+        clean = clean.replace(/__(.*?)__/g, '$1');
+        clean = clean.replace(/^#{1,6}\s*/, '');
+        clean = clean.replace(/^>\s*/, '“');
+        bodyLines.push(clean);
+      }
+      return bodyLines.join('\n').trim().replace(/\n{3,}/g, '\n\n');
+    }
+
+    const editionThemesLight = {
+      '기획론': { bg: 'linear-gradient(145deg, #1E4551 0%, #122B33 100%)', text: '#FFFFFF', accent: '#E6BC60' },
+      '상품기획': { bg: 'linear-gradient(145deg, #1E4551 0%, #000000 100%)', text: '#EBE5E6', accent: '#D1C3F6' },
+      'AI와 기술': { bg: 'linear-gradient(145deg, #D1C3F6 0%, #B7A4EC 100%)', text: '#000000', accent: '#1E4551' },
+      '사고와 언어': { bg: 'linear-gradient(145deg, #E6BC60 0%, #D4A43F 100%)', text: '#000000', accent: '#1E4551' },
+      '인간과 심리': { bg: 'linear-gradient(145deg, #27373D 0%, #1E4551 100%)', text: '#FFFFFF', accent: '#E6BC60' },
+      '관계와 사회': { bg: 'linear-gradient(145deg, #000000 0%, #222629 100%)', text: '#EBE5E6', accent: '#D1C3F6' },
+      '경제와 가치': { bg: 'linear-gradient(145deg, #EBE5E6 0%, #D7CFD1 100%)', text: '#000000', accent: '#1E4551' },
+    };
+    const editionThemesDark = {
+      '기획론': { bg: 'linear-gradient(145deg, #3F3E41 0%, #262528 100%)', text: '#FFFFFF', accent: '#F6EF52' },
+      '상품기획': { bg: 'linear-gradient(145deg, #2B2A2D 0%, #1F1F23 100%)', text: '#FFFFFF', accent: '#A6AC8F' },
+      'AI와 기술': { bg: 'linear-gradient(145deg, #F6EF52 0%, #DDD53B 100%)', text: '#1F1F23', accent: '#1F1F23' },
+      '사고와 언어': { bg: 'linear-gradient(145deg, #A6AC8F 0%, #868D6E 100%)', text: '#1F1F23', accent: '#1F1F23' },
+      '인간과 심리': { bg: 'linear-gradient(145deg, #3F3E41 0%, #1F1F23 100%)', text: '#F6EF52', accent: '#A6AC8F' },
+      '관계와 사회': { bg: 'linear-gradient(145deg, #32332F 0%, #1F1F23 100%)', text: '#FFFFFF', accent: '#F6EF52' },
+      '경제와 가치': { bg: 'linear-gradient(145deg, #4A494D 0%, #313034 100%)', text: '#FFFFFF', accent: '#A6AC8F' },
+    };
+    function getEditionTheme(cat) {
+      const dark = document.body.classList.contains('dark');
+      const map = dark ? editionThemesDark : editionThemesLight;
+      return map[cat] || map['기획론'];
+    }
+
+    function motifSvg(id, accent) {
+      const type = id % 4;
+      if (type === 0) {
+        return `<svg class="edition-motif" viewBox="0 0 200 200" fill="none"><circle cx="155" cy="45" r="70" stroke="${accent}" stroke-width="1.5"/><circle cx="155" cy="45" r="42" stroke="${accent}" stroke-width="1"/></svg>`;
+      }
+      if (type === 1) {
+        return `<svg class="edition-motif" viewBox="0 0 200 200" fill="none"><path d="M0 140 Q70 80 140 130 T220 90" stroke="${accent}" stroke-width="2"/><path d="M0 165 Q70 105 140 155 T220 115" stroke="${accent}" stroke-width="1.2"/></svg>`;
+      }
+      if (type === 2) {
+        return `<svg class="edition-motif" viewBox="0 0 200 200" fill="none"><rect x="105" y="-15" width="110" height="110" rx="14" transform="rotate(18 105 -15)" stroke="${accent}" stroke-width="1.5"/></svg>`;
+      }
+      return `<svg class="edition-motif" viewBox="0 0 200 200" fill="none"><line x1="20" y1="0" x2="20" y2="200" stroke="${accent}" stroke-width="0.8"/><line x1="180" y1="0" x2="180" y2="200" stroke="${accent}" stroke-width="0.8"/><circle cx="100" cy="100" r="64" stroke="${accent}" stroke-width="1" stroke-dasharray="4 4"/></svg>`;
+    }
+
+    // Category Tiles (placed right below the Hero Title)
+    function getRibbonItems() {
+      const dark = document.body.classList.contains('dark');
+      return [
+        {
+          key: 'All',
+          label: '전체 보기',
+          tag: 'ALL',
+          bg: dark ? 'linear-gradient(145deg, #3F3E41 0%, #1F1F23 100%)' : 'linear-gradient(145deg, #000000 0%, #1E4551 100%)',
+          text: '#FFFFFF',
+          accent: dark ? '#F6EF52' : '#E6BC60',
+        },
+        {
+          key: 'Popular',
+          label: '인기·핵심 사유',
+          tag: '🔥 POPULAR',
+          bg: dark ? 'linear-gradient(145deg, #F6EF52 0%, #D9D136 100%)' : 'linear-gradient(145deg, #E6BC60 0%, #D29E38 100%)',
+          text: '#000000',
+          accent: '#1E4551',
+        },
+        ...Object.keys(categories).map((name) => {
+          const t = getEditionTheme(name);
+          return { key: name, label: name, tag: 'TOPIC', bg: t.bg, text: t.text, accent: t.accent };
+        }),
+      ];
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCat = params.get('cat');
+    let activeCat = (initialCat && (initialCat === 'Popular' || categories[initialCat])) ? initialCat : 'All';
+    let sortMode = 'latest';
+    let query = '';
+
+    function countForCat(key) {
+      if (key === 'All') return articles.length;
+      if (key === 'Popular') return articles.filter((a) => (a.connections || 0) >= 4 || (a.size_kb || 0) >= 10).length;
+      return articles.filter((a) => a.category === key).length;
+    }
+
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('input', (e) => {
+      query = e.target.value.trim().toLowerCase();
+      async function initGallery() {
+      try {
+        const [artRes, graphRes] = await Promise.all([
+          fetch('./api/articles.json'),
+          fetch('./api/graph.json').catch(() => null),
+        ]);
+        if (artRes.ok) {
+          articles = await artRes.json();
+          articleMap = new Map(articles.map((a) => [a.id, a]));
+        }
+        if (graphRes && graphRes.ok) {
+          const g = await graphRes.json();
+          const degMap = new Map();
+          (g.nodes || []).forEach((n) => {
+            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
+          });
+          articles.forEach((a) => {
+            a.connections = degMap.get(a.id) || a.connections || 1;
+          });
+          (g.edges || []).forEach((e) => {
+            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
+            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
+            if (f && t && f !== t) {
+              if (!neighborMap.has(f)) neighborMap.set(f, []);
+              if (!neighborMap.has(t)) neighborMap.set(t, []);
+              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
+              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load gallery data:', err);
+      }
+      renderAll();
+    }
+    initGallery();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      sortMode = e.target.value;
+      async function initGallery() {
+      try {
+        const [artRes, graphRes] = await Promise.all([
+          fetch('./api/articles.json'),
+          fetch('./api/graph.json').catch(() => null),
+        ]);
+        if (artRes.ok) {
+          articles = await artRes.json();
+          articleMap = new Map(articles.map((a) => [a.id, a]));
+        }
+        if (graphRes && graphRes.ok) {
+          const g = await graphRes.json();
+          const degMap = new Map();
+          (g.nodes || []).forEach((n) => {
+            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
+          });
+          articles.forEach((a) => {
+            a.connections = degMap.get(a.id) || a.connections || 1;
+          });
+          (g.edges || []).forEach((e) => {
+            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
+            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
+            if (f && t && f !== t) {
+              if (!neighborMap.has(f)) neighborMap.set(f, []);
+              if (!neighborMap.has(t)) neighborMap.set(t, []);
+              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
+              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load gallery data:', err);
+      }
+      renderAll();
+    }
+    initGallery();
+    });
+
+    function getFilteredList() {
+      let list = articles.slice();
+      if (activeCat === 'Popular') {
+        list = list.filter((a) => (a.connections || 0) >= 4 || (a.size_kb || 0) >= 10);
+      } else if (activeCat !== 'All') {
+        list = list.filter((a) => a.category === activeCat);
+      }
+      if (query) {
+        list = list.filter((a) =>
+          a.title.toLowerCase().includes(query) ||
+          a.category.toLowerCase().includes(query) ||
+          (a.excerpt && a.excerpt.toLowerCase().includes(query))
+        );
+      }
+      if (sortMode === 'popular') {
+        list.sort((a, b) => (b.connections || 0) - (a.connections || 0) || b.id - a.id);
+      } else if (sortMode === 'depth') {
+        list.sort((a, b) => (b.size_kb || 0) - (a.size_kb || 0));
+      } else {
+        list.sort((a, b) => b.id - a.id);
+      }
+      return list;
+    }
+
+    function renderCategoryRibbon() {
+      const stage = document.getElementById('ribbon-stage');
+      stage.innerHTML = '';
+      const railItems = getRibbonItems();
+      const mid = (railItems.length - 1) / 2;
+
+      railItems.forEach((item, i) => {
+        const dist = i - mid;
+        const rotY = -dist * 8.5;
+        const scale = 1 - Math.abs(dist) * 0.045;
+        const ty = Math.abs(dist) * 4.5;
+        const count = countForCat(item.key);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'ribbon-card' + (item.key === activeCat ? ' active' : '');
+        card.style.background = item.bg;
+        card.style.color = item.text;
+        card.style.transform = `rotateY(${rotY}deg) scale(${scale}) translateY(${ty}px)`;
+        card.innerHTML = `
+          ${motifSvg(i + 1, item.accent)}
+          <div class="ribbon-cat" style="position:relative;z-index:2;">${item.tag}</div>
+          <div class="ribbon-title" style="position:relative;z-index:2;">${escapeHtml(item.label)}</div>
+          <div class="ribbon-date" style="position:relative;z-index:2;">${count} Essays</div>
+        `;
+        card.addEventListener('click', () => {
+          activeCat = item.key;
+          if (item.key === 'Popular') {
+            sortMode = 'popular';
+            document.getElementById('sort-select').value = 'popular';
+          }
+          async function initGallery() {
+      try {
+        const [artRes, graphRes] = await Promise.all([
+          fetch('./api/articles.json'),
+          fetch('./api/graph.json').catch(() => null),
+        ]);
+        if (artRes.ok) {
+          articles = await artRes.json();
+          articleMap = new Map(articles.map((a) => [a.id, a]));
+        }
+        if (graphRes && graphRes.ok) {
+          const g = await graphRes.json();
+          const degMap = new Map();
+          (g.nodes || []).forEach((n) => {
+            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
+          });
+          articles.forEach((a) => {
+            a.connections = degMap.get(a.id) || a.connections || 1;
+          });
+          (g.edges || []).forEach((e) => {
+            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
+            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
+            if (f && t && f !== t) {
+              if (!neighborMap.has(f)) neighborMap.set(f, []);
+              if (!neighborMap.has(t)) neighborMap.set(t, []);
+              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
+              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load gallery data:', err);
+      }
+      renderAll();
+    }
+    initGallery();
+        });
+        stage.appendChild(card);
+      });
+    }
+
+    function getCols() {
+      const w = window.innerWidth;
+      if (w >= 1240) return 5;
+      if (w >= 960) return 4;
+      if (w >= 640) return 3;
+      return 2;
+    }
+
+    function renderShelves(list) {
+      const wrap = document.getElementById('shelves-wrap');
+      const empty = document.getElementById('empty-state');
+      wrap.innerHTML = '';
+
+      if (list.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      const cols = getCols();
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < list.length; i += cols) {
+        const chunk = list.slice(i, i + cols);
+        const row = document.createElement('section');
+        row.className = 'shelf-row';
+
+        const cardsGrid = document.createElement('div');
+        cardsGrid.className = 'shelf-cards';
+
+        chunk.forEach((a) => {
+          const theme = getEditionTheme(a.category);
+          const readMin = Math.max(1, Math.round((a.size_kb || 4) / 2.2));
+          const card = document.createElement('article');
+          card.className = 'edition-card';
+          card.style.background = theme.bg;
+          card.style.color = theme.text;
+          card.innerHTML = `
+            ${motifSvg(a.id, theme.accent)}
+            <div class="edition-top">
+              <span class="edition-cat">${escapeHtml(a.category)}</span>
+              <span class="edition-id">#${a.id}</span>
+            </div>
+            <div class="edition-mid">
+              <h2 class="edition-title">${escapeHtml(a.title)}</h2>
+            </div>
+            <div class="edition-foot">
+              <span>${a.date}</span>
+              <span>${readMin}m · 🔗${a.connections || 1}</span>
+            </div>
+            <div class="edition-hover">
+              <p class="eh-excerpt">${escapeHtml(a.excerpt || `${a.category} · #${a.id} · 약 ${readMin}분 읽기`)}</p>
+              <div class="eh-cta">
+                <span>${a.date}</span>
+                <span>Open Book ↗</span>
+              </div>
+            </div>
+          `;
+          card.addEventListener('mouseenter', async () => {
+            if (a.excerpt) return;
+            try {
+              const res = await fetch(`./api/article/${a.id}.json`);
+              if (!res.ok) return;
+              const data = await res.json();
+              const clean = cleanMarkdownToBookText(data.content || '');
+              fullTextCache.set(a.id, clean);
+              a.excerpt = clean.slice(0, 125) + (clean.length > 125 ? '…' : '');
+              const exEl = card.querySelector('.eh-excerpt');
+              if (exEl && a.excerpt) exEl.textContent = a.excerpt;
+            } catch (_) {}
+          });
+          card.addEventListener('click', () => openModal(a, card));
+          cardsGrid.appendChild(card);
+        });
+
+        const ledge = document.createElement('div');
+        ledge.className = 'shelf-ledge';
+        ledge.innerHTML = `
+          <div class="shelf-face shelf-face-top"></div>
+          <div class="shelf-face shelf-face-front"></div>
+          <div class="shelf-face shelf-face-bottom"></div>
+        `;
+
+        row.appendChild(cardsGrid);
+        row.appendChild(ledge);
+        frag.appendChild(row);
+      }
+
+      wrap.appendChild(frag);
+      requestAnimationFrame(updateShelfPerspective);
+    }
+
+    // Dynamic 3D perspective on shelves based on scroll position relative to viewport eye-level
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let shelfRaf = null;
+    function updateShelfPerspective() {
+      shelfRaf = null;
+      if (reducedMotion) return;
+      const vh = window.innerHeight || 900;
+      const eyeY = vh * 0.52;
+      const rows = document.querySelectorAll('.shelf-row');
+      const isDark = document.body.classList.contains('dark');
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rect = row.getBoundingClientRect();
+        if (rect.bottom < -120 || rect.top > vh + 120) continue;
+
+        const rowCenter = rect.top + rect.height * 0.65;
+        // t < 0: above eye level (looking up at shelf); t > 0: below eye level (looking down onto shelf)
+        const t = Math.max(-1.15, Math.min(1.15, (rowCenter - eyeY) / (vh * 0.5)));
+
+        const ledge = row.querySelector('.shelf-ledge');
+        const frontFace = row.querySelector('.shelf-face-front');
+        const cards = row.querySelector('.shelf-cards');
+
+        // CSS +X right-hand rule (+Y is down, +Z is toward viewer):
+        // negative rotateX tilts top face (-Y) toward viewer (+Z); positive rotateX tilts bottom face (+Y) toward viewer.
+        const ledgeRotX = (-t * 32).toFixed(2);
+        const ledgeScaleX = (1 - Math.abs(t) * 0.02).toFixed(4);
+        const shadowY = Math.round(18 + t * 14);
+        const shadowBlur = Math.round(28 + Math.abs(t) * 14);
+        const shadowAlpha = isDark ? (0.58 + Math.abs(t) * 0.18).toFixed(2) : (0.18 + Math.max(0, t) * 0.14).toFixed(2);
+
+        ledge.style.transform = `rotateX(${ledgeRotX}deg) scaleX(${ledgeScaleX})`;
+        if (frontFace) {
+          frontFace.style.boxShadow = `0 ${shadowY}px ${shadowBlur}px -8px rgba(15, 23, 42, ${shadowAlpha})`;
+        }
+
+        // Books on the shelf subtly lean with the viewing angle and recede slightly at top/bottom edges
+        const cardsRotX = (-t * 5.5).toFixed(2);
+        const cardsScale = (1 - Math.abs(t) * 0.022).toFixed(4);
+        const cardsY = (t * -6).toFixed(2);
+        cards.style.transform = `translate3d(0, ${cardsY}px, 0) rotateX(${cardsRotX}deg) scale(${cardsScale})`;
+      }
+    }
+
+    const scrollTopBtn = document.getElementById('scroll-top-btn');
+    function updateTopBtn() {
+      scrollTopBtn.classList.toggle('visible', window.scrollY > 260);
+    }
+    scrollTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    window.addEventListener('scroll', () => {
+      updateTopBtn();
+      if (!shelfRaf) shelfRaf = requestAnimationFrame(updateShelfPerspective);
+    }, { passive: true });
+    updateTopBtn();
+
+    function renderAll() {
+      const list = getFilteredList();
+      document.getElementById('total-badge').textContent = `${list.length} Editions`;
+      document.getElementById('hero-eyebrow').textContent =
+        `${activeCat === 'All' ? 'CURATED ARCHIVE' : activeCat.toUpperCase()} · ${list.length} ESSAYS`;
+      document.getElementById('section-heading').textContent =
+        activeCat === 'All' ? '사유의 서재, 모든 기록들' :
+        activeCat === 'Popular' ? '가장 많이 연결된 핵심 사유' : activeCat;
+
+      renderCategoryRibbon();
+      renderShelves(list);
+    }
+
+    let lastCols = getCols();
+    window.addEventListener('resize', () => {
+      const c = getCols();
+      if (c !== lastCols) {
+        lastCols = c;
+        renderShelves(getFilteredList());
+      }
+    });
+
+    // Theme toggle with shared persistence
+    const themeBtn = document.getElementById('theme-toggle');
+    function applyTheme(dark) {
+      document.body.classList.toggle('dark', dark);
+      themeBtn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+      localStorage.setItem('drbrooks-atelier-theme', dark ? 'dark' : 'light');
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof updateShelfPerspective === 'function') requestAnimationFrame(updateShelfPerspective);
+    }
+    if (localStorage.getItem('drbrooks-atelier-theme') === 'dark') applyTheme(true);
+    themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
+
+    // PageFlip Book Modal
+    const modal = document.getElementById('modal');
+    const shellEl = modal.querySelector('.book-modal-shell');
+    const mountEl = document.getElementById('pageflip-mount');
+    let currentBook = null;
+    let openTimer = null;
+    let lastOriginEl = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function splitIntoBookPages(text, maxLines = 21.5) {
+      if (!text) return [['본문 내용을 불러올 수 없습니다.']];
+      const charsPerLine = 37;
+      const lineCount = (s, isNewPara) =>
+        Math.max(1, Math.ceil(s.length / charsPerLine)) + (isNewPara ? 0.4 : 0);
+
+      const rawParas = text.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+      const pages = [];
+      let curParas = [];
+      let curLines = 0;
+
+      for (const para of rawParas) {
+        const sentences = para.split(/(?<=[.!?。])\s+/).filter(Boolean);
+        let paraBuf = '';
+
+        for (const s of sentences) {
+          const candidate = paraBuf ? `${paraBuf} ${s}` : s;
+          const nextLines = lineCount(candidate, curParas.length > 0);
+
+          if (curLines + nextLines <= maxLines) {
+            paraBuf = candidate;
+          } else {
+            if (paraBuf) {
+              curParas.push(paraBuf);
+              pages.push(curParas);
+              curParas = [];
+              curLines = 0;
+              paraBuf = s;
+            } else if (curParas.length > 0) {
+              pages.push(curParas);
+              curParas = [];
+              curLines = 0;
+              paraBuf = s;
+            } else {
+              paraBuf = s;
+            }
+          }
+        }
+
+        if (paraBuf) {
+          const finalLines = lineCount(paraBuf, curParas.length > 0);
+          if (curParas.length > 0 && curLines + finalLines > maxLines) {
+            pages.push(curParas);
+            curParas = [paraBuf];
+            curLines = lineCount(paraBuf, false);
+          } else {
+            curParas.push(paraBuf);
+            curLines += finalLines;
+          }
+        }
+      }
+
+      if (curParas.length) pages.push(curParas);
+      return pages;
+    }
+
+    async function openModal(article, originEl = null) {
+      if (openTimer) { clearTimeout(openTimer); openTimer = null; }
+      if (currentBook) {
+        currentBook.destroy();
+        currentBook = null;
+      }
+      if (originEl) lastOriginEl = originEl;
+      const fromRect = originEl ? originEl.getBoundingClientRect() : null;
+
+      document.getElementById('book-modal-meta').textContent =
+        `${article.category} · #${article.id} · ${article.date}`;
+      document.getElementById('modal-link').href = article.url;
+
+      const theme = getEditionTheme(article.category);
+      const readMin = Math.max(1, Math.round((article.size_kb || 4) / 2.2));
+      let fullText = fullTextCache.get(article.id) || '';
+      if (!fullText) {
+        try {
+          const res = await fetch(`./api/article/${article.id}.json`);
+          if (res.ok) {
+            const data = await res.json();
+            fullText = cleanMarkdownToBookText(data.content || '');
+            fullTextCache.set(article.id, fullText);
+          }
+        } catch (err) {
+          console.warn('Failed to load article content:', err);
+        }
+      }
+      if (!fullText) fullText = article.excerpt || '';
+      const contentPages = splitIntoBookPages(fullText);
+
+      const pages = [];
+      pages.push(`
+        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
+          <div class="book-cover-cat">${escapeHtml(article.category)} · #${article.id}</div>
+          <h2 class="book-cover-title">${escapeHtml(article.title)}</h2>
+          <div class="book-cover-rule" style="background:${theme.accent}"></div>
+          <div class="book-cover-meta">${article.date} · ${readMin} min read</div>
+          <div class="book-cover-hint">모서리를 넘겨 읽어보세요</div>
+        </div>
+      `);
+
+      contentPages.forEach((paras, idx) => {
+        const bodyHtml = paras.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+        pages.push(`
+          <div class="book-page">
+            <div class="book-page-head">${escapeHtml(article.title)}</div>
+            <div class="book-page-rule"></div>
+            <div class="book-page-body">${bodyHtml}</div>
+            <div class="book-page-num">${idx + 1}</div>
+          </div>
+        `);
+      });
+
+      const neighbors = (neighborMap.get(article.id) || []).slice(0, 4);
+      const relHtml = neighbors.map((nid) => {
+        const target = articleMap.get(nid);
+        if (!target) return '';
+        return `<button type="button" class="book-rel-link" data-rel-id="${target.id}">#${target.id} ${escapeHtml(target.title)} ↗</button>`;
+      }).join('');
+
+      pages.push(`
+        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
+          <div class="book-cover-cat">Dr. Brooks Thoughts</div>
+          <h3 class="book-cover-title" style="font-size:4.8cqw;">이어서 읽을 사유</h3>
+          <div class="book-cover-rule" style="margin:3.5cqw 0;background:${theme.accent}"></div>
+          <div class="book-back-related">${relHtml || '<p style="font-size:3.2cqw;opacity:0.75;">상단 브런치 원문 버튼을 눌러 원문을 볼 수 있습니다.</p>'}</div>
+        </div>
+      `);
+
+      modal.classList.add('open');
+      currentBook = window.mountPageFlip(mountEl, pages);
+
+      if (fromRect && !reducedMotion) {
+        shellEl.style.transition = 'none';
+        const toRect = shellEl.getBoundingClientRect();
+        const fromCx = fromRect.left + fromRect.width / 2;
+        const fromCy = fromRect.top + fromRect.height / 2;
+        const toCx = toRect.left + toRect.width / 2;
+        const toCy = toRect.top + toRect.height / 2;
+        const dx = fromCx - toCx;
+        const dy = fromCy - toCy;
+        const scale = Math.max(0.18, Math.min(0.45, fromRect.width / (toRect.width * 0.5)));
+
+        shellEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        shellEl.style.opacity = '0.25';
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            modal.classList.add('visible');
+            shellEl.style.transition = 'transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
+            shellEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            shellEl.style.opacity = '1';
+          });
+        });
+
+        // Automatically flip open the cover right as the book finishes growing into center
+        openTimer = setTimeout(() => {
+          if (currentBook) currentBook.go(1);
+        }, 380);
+      } else {
+        modal.classList.add('visible');
+        shellEl.style.transition = 'none';
+        shellEl.style.transform = 'none';
+        shellEl.style.opacity = '1';
+      }
+
+      mountEl.onclick = (e) => {
+        const btn = e.target.closest('.book-rel-link');
+        if (!btn) return;
+        const target = articleMap.get(Number(btn.dataset.relId));
+        if (target) openModal(target, null);
+      };
+    }
+
+    function closeModal() {
+      if (openTimer) { clearTimeout(openTimer); openTimer = null; }
+      const finishClose = () => {
+        modal.classList.remove('open', 'visible');
+        shellEl.style.transition = 'none';
+        shellEl.style.transform = 'none';
+        shellEl.style.opacity = '1';
+        if (currentBook) {
+          currentBook.destroy();
+          currentBook = null;
+        }
+        mountEl.innerHTML = '';
+        lastOriginEl = null;
+      };
+
+      if (!reducedMotion && lastOriginEl) {
+        const fromRect = lastOriginEl.getBoundingClientRect();
+        const toRect = shellEl.getBoundingClientRect();
+        const dx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
+        const dy = (fromRect.top + fromRect.height / 2) - (toRect.top + toRect.height / 2);
+        const scale = Math.max(0.18, Math.min(0.45, fromRect.width / (toRect.width * 0.5)));
+
+        modal.classList.remove('visible');
+        shellEl.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease';
+        shellEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        shellEl.style.opacity = '0';
+        setTimeout(finishClose, 300);
+      } else {
+        finishClose();
+      }
+    }
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    async function initGallery() {
+      try {
+        const [artRes, graphRes] = await Promise.all([
+          fetch('./api/articles.json'),
+          fetch('./api/graph.json').catch(() => null),
+        ]);
+        if (artRes.ok) {
+          articles = await artRes.json();
+          articleMap = new Map(articles.map((a) => [a.id, a]));
+        }
+        if (graphRes && graphRes.ok) {
+          const g = await graphRes.json();
+          const degMap = new Map();
+          (g.nodes || []).forEach((n) => {
+            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
+          });
+          articles.forEach((a) => {
+            a.connections = degMap.get(a.id) || a.connections || 1;
+          });
+          (g.edges || []).forEach((e) => {
+            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
+            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
+            if (f && t && f !== t) {
+              if (!neighborMap.has(f)) neighborMap.set(f, []);
+              if (!neighborMap.has(t)) neighborMap.set(t, []);
+              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
+              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load gallery data:', err);
+      }
+      renderAll();
+    }
+    initGallery();
+  </script>
+</body>
+</html>
