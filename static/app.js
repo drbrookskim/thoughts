@@ -1056,10 +1056,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 smooth: false
             },
             interaction: {
-                // Drawing 699 edges and their arrowheads is what a repaint actually costs;
-                // the nodes are cheap. vis skips both while a drag is in progress, which
-                // is the one moment the graph repaints on every frame.
-                hideEdgesOnDrag: true,
+                // Keep edges visible during drag so connected lines visibly stretch like Obsidian
+                hideEdgesOnDrag: false,
                 hover: true,
                 tooltipDelay: 150,
                 zoomView: true,
@@ -1111,165 +1109,134 @@ document.addEventListener('DOMContentLoaded', () => {
                 restoreGraphFocus();
             });
 
-            // Obsidian drags the neighbourhood along with the node under the cursor. That
-            // came from its force solver; here the same feel is produced by moving only the
-            // linked nodes by a fraction of the drag, which costs a few moveNode calls per
-            // frame instead of re-simulating the whole graph.
+            // Obsidian Water & Gravity Spring Physics:
+            // Nodes gently float as if on water, and dragging a node slowly pulls
+            // 1/2/3-hop connected nodes along via viscous spring-damped inertia.
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const waterHomes = {};
+            const waterVel = {};
+            const waterPhases = {};
+            data.nodes.forEach((n, idx) => {
+                const seed = (idx * 9301 + 49297) % 233280;
+                const r1 = seed / 233280;
+                const r2 = ((seed * 9301 + 49297) % 233280) / 233280;
+                waterHomes[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
+                waterVel[n.id] = { vx: 0, vy: 0 };
+                waterPhases[n.id] = {
+                    px: r1 * Math.PI * 2,
+                    py: r2 * Math.PI * 2,
+                    fx: 0.75 + r1 * 0.5,
+                    fy: 0.65 + r2 * 0.5,
+                };
+            });
+
+            let waterDrag = null;
+            const currentNet = networkInstance;
+
+            function stepWaterPhysics(now) {
+                if (!networkInstance || networkInstance !== currentNet) return;
+                requestAnimationFrame(stepWaterPhysics);
+
+                if (graphViewContainer.classList.contains('hidden') || graphEntranceRaf !== null) {
+                    return;
+                }
+
+                const bodies = networkInstance.body && networkInstance.body.nodes;
+                if (!bodies) return;
+
+                const t = reduceMotion ? 0 : now * 0.0008;
+                const ids = Object.keys(waterHomes);
+                for (let i = 0; i < ids.length; i++) {
+                    const id = ids[i];
+                    const body = bodies[id];
+                    if (!body) continue;
+
+                    if (waterDrag && waterDrag.id === id) {
+                        waterVel[id].vx = 0;
+                        waterVel[id].vy = 0;
+                        continue;
+                    }
+
+                    const home = waterHomes[id];
+                    const ph = waterPhases[id];
+                    const floatX = reduceMotion ? 0 : Math.sin(t * ph.fx + ph.px) * 5.2;
+                    const floatY = reduceMotion ? 0 : Math.cos(t * ph.fy + ph.py) * 5.2;
+
+                    let pullX = 0;
+                    let pullY = 0;
+                    if (waterDrag && waterDrag.pulls[id]) {
+                        const p = waterDrag.pulls[id];
+                        pullX = waterDrag.dx * p;
+                        pullY = waterDrag.dy * p;
+                    }
+
+                    const targetX = home.x + floatX + pullX;
+                    const targetY = home.y + floatY + pullY;
+
+                    const v = waterVel[id];
+                    v.vx = (v.vx + (targetX - body.x) * 0.065) * 0.80;
+                    v.vy = (v.vy + (targetY - body.y) * 0.065) * 0.80;
+                    body.x += v.vx;
+                    body.y += v.vy;
+                }
+
+                networkInstance.redraw();
+            }
+            requestAnimationFrame(stepWaterPhysics);
+
             networkInstance.on("dragStart", function (params) {
-                dragFollowers = null;
-                // A settle from the previous release may still be running; grabbing a node
-                // now must win, or the two write the same coordinates against each other.
                 if (graphEntranceRaf) {
                     cancelAnimationFrame(graphEntranceRaf);
                     graphEntranceRaf = null;
                 }
-                if (dragRedrawRaf !== null) {
-                    cancelAnimationFrame(dragRedrawRaf);
-                    dragRedrawRaf = null;
-                }
                 if (!params.nodes || !params.nodes.length) return;
                 const draggedId = params.nodes[0];
-                const pos = networkInstance.getPositions();
-                if (!pos[draggedId]) return;
+                const home = waterHomes[draggedId];
+                if (!home) return;
 
-                const direct = graphAdjacency[draggedId] || new Set();
-                const indirect = new Set();
-                direct.forEach(nid => {
-                    (graphAdjacency[nid] || new Set()).forEach(n2 => {
-                        if (n2 !== draggedId && !direct.has(n2)) indirect.add(n2);
+                const pulls = {};
+                const hop1 = graphAdjacency[draggedId] || new Set();
+                hop1.forEach(n1 => {
+                    if (n1 !== draggedId) pulls[n1] = 0.54;
+                });
+                hop1.forEach(n1 => {
+                    (graphAdjacency[n1] || new Set()).forEach(n2 => {
+                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.26;
                     });
                 });
-
-                const followers = [];
-                direct.forEach(nid => {
-                    if (pos[nid]) followers.push({ id: nid, start: { x: pos[nid].x, y: pos[nid].y }, pull: 0.38 });
-                });
-                indirect.forEach(nid => {
-                    // Hubs can reach a hundred nodes two hops out; cap it so a drag stays cheap.
-                    if (pos[nid] && followers.length < 60) {
-                        followers.push({ id: nid, start: { x: pos[nid].x, y: pos[nid].y }, pull: 0.13 });
+                Object.keys(pulls).forEach(n2 => {
+                    if (pulls[n2] === 0.26) {
+                        (graphAdjacency[n2] || new Set()).forEach(n3 => {
+                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.11;
+                        });
                     }
                 });
 
-                // Everything that is not being carried gets shouldered aside when the
-                // moving clump runs into it. Their resting coordinates are captured now
-                // so each frame can push from the original position rather than from the
-                // last pushed one — pushing incrementally makes them drift away and never
-                // come back.
-                const movingIds = new Set(followers.map(f => f.id));
-                movingIds.add(draggedId);
-                const bystanders = [];
-                Object.keys(pos).forEach(id => {
-                    if (!movingIds.has(id)) bystanders.push({ id: id, home: pos[id] });
-                });
-
-                dragFollowers = {
+                waterDrag = {
                     id: draggedId,
-                    start: { x: pos[draggedId].x, y: pos[draggedId].y },
-                    followers: followers,
-                    movers: [draggedId].concat(followers.map(f => f.id)),
-                    bystanders: bystanders,
-                    shoved: new Set() // ids actually moved, so only those animate back
+                    startX: home.x,
+                    startY: home.y,
+                    dx: 0,
+                    dy: 0,
+                    pulls,
                 };
             });
 
-            // How close a carried node gets before it starts pushing, and how much of
-            // that overlap it actually converts into a shove. Full strength turns the
-            // clump into a snowplough; this reads as things being nudged out of the way.
-            const SHOVE_RADIUS = 55;
-            const SHOVE_STRENGTH = 0.85;
-
-            function shoveBystanders(bodies) {
-                const state = dragFollowers;
-                const radius2 = SHOVE_RADIUS * SHOVE_RADIUS;
-                for (let i = 0; i < state.bystanders.length; i++) {
-                    const other = state.bystanders[i];
-                    const body = bodies[other.id];
-                    if (!body) continue;
-                    let pushX = 0;
-                    let pushY = 0;
-                    for (let m = 0; m < state.movers.length; m++) {
-                        const mover = bodies[state.movers[m]];
-                        if (!mover) continue;
-                        const dx = other.home.x - mover.x;
-                        const dy = other.home.y - mover.y;
-                        const dist2 = dx * dx + dy * dy;
-                        if (dist2 >= radius2 || dist2 === 0) continue;
-                        const dist = Math.sqrt(dist2);
-                        const overlap = (SHOVE_RADIUS - dist) / dist;
-                        pushX += dx * overlap;
-                        pushY += dy * overlap;
-                    }
-                    if (pushX !== 0 || pushY !== 0) {
-                        body.x = other.home.x + pushX * SHOVE_STRENGTH;
-                        body.y = other.home.y + pushY * SHOVE_STRENGTH;
-                        state.shoved.add(other.id);
-                    } else if (state.shoved.has(other.id)) {
-                        // Out of range again — back home, no animation needed mid-drag.
-                        body.x = other.home.x;
-                        body.y = other.home.y;
-                        state.shoved.delete(other.id);
-                    }
-                }
-            }
-
-            // Not gated on params.nodes: vis does not always report the dragged node on
-            // this event, and dragStart already told us which one is being moved.
-            networkInstance.on("dragging", function () {
-                if (!dragFollowers) return;
-                const cur = networkInstance.getPositions([dragFollowers.id])[dragFollowers.id];
-                if (!cur) return;
-                const dx = cur.x - dragFollowers.start.x;
-                const dy = cur.y - dragFollowers.start.y;
-                // Written straight onto the bodies, the same way the entrance and the
-                // settle do it. moveNode() redraws on every call, so a pointer move was
-                // repainting the whole graph up to 61 times.
-                const bodies = networkInstance.body.nodes;
-                dragFollowers.followers.forEach(f => {
-                    const body = bodies[f.id];
-                    if (!body) return;
-                    body.x = f.start.x + dx * f.pull;
-                    body.y = f.start.y + dy * f.pull;
-                });
-                shoveBystanders(bodies);
-                // A mouse reporting faster than the display fires several of these between
-                // frames, and each one repainted 357 nodes and 699 edges that nobody saw.
-                // Coalescing to one repaint a frame keeps the last positions and drops the
-                // rest — the writes above are cheap, the repaint is not.
-                if (dragRedrawRaf === null) {
-                    dragRedrawRaf = requestAnimationFrame(() => {
-                        dragRedrawRaf = null;
-                        if (networkInstance) networkInstance.redraw();
-                    });
-                }
+            networkInstance.on("dragging", function (params) {
+                if (!waterDrag || !params.nodes || !params.nodes.length) return;
+                const pos = networkInstance.getPositions([waterDrag.id]);
+                if (!pos[waterDrag.id]) return;
+                waterDrag.dx = pos[waterDrag.id].x - waterDrag.startX;
+                waterDrag.dy = pos[waterDrag.id].y - waterDrag.startY;
             });
 
-            // Obsidian's neighbours spring back once you let go — the node you moved stays
-            // put, the ones that trailed it relax to where they were. The follower list and
-            // its original coordinates are already sitting in dragFollowers from dragStart,
-            // so this is the same handful of writes per frame the drag itself cost.
             networkInstance.on("dragEnd", function () {
-                // The settle drives its own frames from here; a repaint still queued from
-                // the last pointer move would draw a stale frame on top of its first one.
-                if (dragRedrawRaf !== null) {
-                    cancelAnimationFrame(dragRedrawRaf);
-                    dragRedrawRaf = null;
+                if (!waterDrag) return;
+                const pos = networkInstance.getPositions([waterDrag.id]);
+                if (pos[waterDrag.id]) {
+                    waterHomes[waterDrag.id] = { x: pos[waterDrag.id].x, y: pos[waterDrag.id].y };
                 }
-                if (!dragFollowers) return;
-                const settling = dragFollowers.followers;
-                // Whatever got shouldered aside relaxes back with the followers, so the
-                // graph is exactly where it was apart from the node that was moved.
-                const shovedHomes = dragFollowers.bystanders
-                    .filter(b => dragFollowers.shoved.has(b.id));
-                dragFollowers = null;
-                if (!settling.length && !shovedHomes.length) return;
-
-                const ids = settling.map(f => f.id).concat(shovedHomes.map(b => b.id));
-                const from = networkInstance.getPositions(ids);
-                const to = {};
-                settling.forEach(f => { to[f.id] = f.start; });
-                shovedHomes.forEach(b => { to[b.id] = b.home; });
-                animateNodesTo(from, to, 320);
+                waterDrag = null;
             });
 
             // Obsidian-style hover focus: highlight connected nodes, fade rest
