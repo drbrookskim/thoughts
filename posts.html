@@ -151,12 +151,18 @@
       font-family: 'Geist Mono', monospace;
       font-size: 12px; color: var(--muted); white-space: nowrap;
     }
-    .theme-btn {
+    .theme-btn, .icon-btn {
+      width: 36px; height: 36px;
+      display: inline-flex; align-items: center; justify-content: center;
       border: 1px solid var(--border);
       background: var(--surface); color: var(--ink);
-      font-size: 12px; font-weight: 600;
-      padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      font-size: 15px; border-radius: 999px; cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
+    .theme-btn:hover, .icon-btn:hover {
+      transform: translateY(-1px); border-color: var(--accent);
+    }
+    .icon-btn svg { width: 17px; height: 17px; }
 
     /* StockSnap-style Popular / Category Line */
     .category-rail-wrap {
@@ -622,7 +628,17 @@
           <option value="popular">인기·연결순 (Popular)</option>
           <option value="depth">긴 글순 (Deep Read)</option>
         </select>
-        <button class="theme-btn" id="theme-toggle">🌙 Dark</button>
+        <button class="theme-btn" id="theme-toggle" title="테마 전환" aria-label="테마 전환">🌙</button>
+        <button class="icon-btn" id="graph-view-btn" title="지식 그래프" aria-label="지식 그래프">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2.5"/>
+            <circle cx="5" cy="18" r="2.5"/>
+            <circle cx="19" cy="18" r="2.5"/>
+            <line x1="10.8" y1="7.2" x2="6.2" y2="15.8"/>
+            <line x1="13.2" y1="7.2" x2="17.8" y2="15.8"/>
+            <line x1="7.5" y1="18" x2="16.5" y2="18"/>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
@@ -1136,7 +1152,7 @@
     const themeBtn = document.getElementById('theme-toggle');
     function applyTheme(dark) {
       document.body.classList.toggle('dark', dark);
-      themeBtn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+      themeBtn.textContent = dark ? '☀️' : '🌙';
       localStorage.setItem('drbrooks-atelier-theme', dark ? 'dark' : 'light');
       if (typeof renderAll === 'function') renderAll();
       if (typeof updateShelfPerspective === 'function') requestAnimationFrame(updateShelfPerspective);
@@ -1153,7 +1169,22 @@
     } else if (localStorage.getItem('drbrooks-atelier-theme') === 'dark') {
       applyTheme(true);
     }
-    themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
+    themeBtn.addEventListener('click', () => {
+      const nextDark = !document.body.classList.contains('dark');
+      applyTheme(nextDark);
+      if (isEmbed && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'drbrooks-set-theme', dark: nextDark }, '*');
+      }
+    });
+
+    const graphViewBtn = document.getElementById('graph-view-btn');
+    graphViewBtn.addEventListener('click', () => {
+      if (isEmbed && window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'drbrooks-switch-view', view: 'graph' }, '*');
+      } else {
+        window.location.href = './index.html#graph';
+      }
+    });
 
     // PageFlip Book Modal
     const modal = document.getElementById('modal');

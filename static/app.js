@@ -1404,12 +1404,17 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('drbrooks-theme', 'light');
         }
         
-        // Sync embedded All Posts gallery theme
+        // Sync embedded All Posts gallery theme & floating graph theme icon
+        const isDarkTheme = document.documentElement.classList.contains('theme-dark');
+        const graphThemeBtn = document.getElementById('graph-theme-btn');
+        if (graphThemeBtn) {
+            graphThemeBtn.innerHTML = isDarkTheme ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+        }
         const postsFrame = document.getElementById('posts-gallery-frame');
         if (postsFrame && postsFrame.contentWindow) {
             postsFrame.contentWindow.postMessage({
                 type: 'drbrooks-theme',
-                dark: document.documentElement.classList.contains('theme-dark'),
+                dark: isDarkTheme,
             }, '*');
         }
 
@@ -1604,8 +1609,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
     loadArticles().then(() => {
         // Keep All Posts gallery visible on initial load instead of auto-opening a single article
+        if (window.location.hash === '#graph') {
+            tabGraphBtn.click();
+        }
         // Run light check silently in background only after articles are loaded
         checkBrunchSync();
+    });
+
+    // Floating icon controls inside Knowledge Graph & messages from embedded posts.html
+    const graphThemeBtnEl = document.getElementById('graph-theme-btn');
+    if (graphThemeBtnEl) {
+        graphThemeBtnEl.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.contains('theme-dark');
+            applyTheme(isDark ? 'light' : 'dark');
+        });
+    }
+    const graphToPostsBtn = document.getElementById('graph-to-posts-btn');
+    if (graphToPostsBtn) {
+        graphToPostsBtn.addEventListener('click', () => {
+            tabReaderBtn.click();
+        });
+    }
+    window.addEventListener('message', (e) => {
+        if (!e.data) return;
+        if (e.data.type === 'drbrooks-switch-view' && e.data.view === 'graph') {
+            tabGraphBtn.click();
+        } else if (e.data.type === 'drbrooks-set-theme') {
+            applyTheme(e.data.dark ? 'dark' : 'light');
+        }
     });
     checkScraperActiveState();
 });
