@@ -818,10 +818,10 @@
       <div class="rail-controls">
         <span class="rail-counter" id="rail-counter" aria-live="polite">01 / 09</span>
         <div class="rail-arrows">
-          <button type="button" class="rail-arrow" id="rail-prev" aria-label="Previous" aria-disabled="true">
+          <button type="button" class="rail-arrow" id="rail-prev" aria-label="Previous">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           </button>
-          <button type="button" class="rail-arrow" id="rail-next" aria-label="Next" aria-disabled="false">
+          <button type="button" class="rail-arrow" id="rail-next" aria-label="Next">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
@@ -1125,7 +1125,7 @@
       return -(last.x - first.x) / dt;
     };
 
-    function createMomentumRail(scroller, track, onIndex) {
+    function createMomentumRail(scroller, track, getLogicalCount, onIndex) {
       const s = {
         mode: 'idle',
         pointerId: -1,
@@ -1142,6 +1142,18 @@
       };
       let scrollRaf = 0;
 
+      const getLoopMetrics = () => {
+        const n = getLogicalCount();
+        const points = railSnapPoints(scroller, track);
+        if (!n || points.length < n * 3) {
+          return { n, points, period: 0, minMid: 0, maxMid: 0 };
+        }
+        const period = points[n] - points[0];
+        const minMid = points[n] - period * 0.5;
+        const maxMid = points[n * 2] - period * 0.5;
+        return { n, points, period, minMid, maxMid };
+      };
+
       const apply = (pos) => {
         const inRange = railClamp(pos, 0, railMaxScroll(scroller));
         scroller.scrollLeft = inRange;
@@ -1154,6 +1166,39 @@
 
       const setFree = (free) => {
         scroller.dataset.free = String(free);
+      };
+
+      const normalizeToCenterSet = () => {
+        const { period, minMid, maxMid } = getLoopMetrics();
+        if (!period) return;
+        let cur = scroller.scrollLeft;
+        let shift = 0;
+        while (cur + shift < minMid) shift += period;
+        while (cur + shift >= maxMid) shift -= period;
+        if (shift !== 0) {
+          setFree(true);
+          scroller.scrollLeft = cur + shift;
+          s.pos = cur + shift;
+          requestAnimationFrame(() => {
+            if (s.mode === 'idle') setFree(false);
+          });
+        }
+      };
+
+      const shiftDuringDragOrSpring = () => {
+        const { n, points, period } = getLoopMetrics();
+        if (!period) return;
+        const low = points[Math.floor(n * 0.35)];
+        const high = points[Math.floor(n * 2.65)];
+        if (s.pos < low) {
+          s.pos += period;
+          s.startPos += period;
+          s.target += period;
+        } else if (s.pos > high) {
+          s.pos -= period;
+          s.startPos -= period;
+          s.target -= period;
+        }
       };
 
       const step = (now) => {
@@ -1170,9 +1215,11 @@
           s.vel = 0;
           s.mode = 'idle';
           apply(s.target);
+          normalizeToCenterSet();
           setFree(false);
           return;
         }
+        shiftDuringDragOrSpring();
         apply(s.pos);
         s.raf = requestAnimationFrame(step);
       };
@@ -1188,6 +1235,7 @@
           s.mode = 'idle';
           s.pos = target;
           apply(target);
+          normalizeToCenterSet();
           setFree(false);
           return;
         }
@@ -1197,27 +1245,41 @@
         s.raf = requestAnimationFrame(step);
       };
 
-      const goTo = (index, instant = false) => {
+      const goToPhysical = (physIndex, instant = false) => {
         const points = railSnapPoints(scroller, track);
         if (!points.length) return;
-        const i = railClamp(index, 0, points.length - 1);
+        const i = railClamp(physIndex, 0, points.length - 1);
         if (instant) {
           cancelAnimationFrame(s.raf);
           s.mode = 'idle';
           s.pos = points[i];
           apply(points[i]);
           setFree(false);
-          onIndex(i);
+          const n = getLogicalCount();
+          onIndex(n ? ((i % n) + n) % n : 0);
           return;
         }
         springTo(points[i], s.mode === 'spring' ? s.vel : 0);
       };
 
-      const currentIndex = () => {
+      const goTo = (logicalIndex, instant = false) => {
+        const n = getLogicalCount();
+        if (!n) return;
+        const norm = ((logicalIndex % n) + n) % n;
+        goToPhysical(n + norm, instant);
+      };
+
+      const currentPhysicalIndex = () => {
         const points = railSnapPoints(scroller, track);
         if (!points.length) return 0;
         const pos = s.mode === 'spring' ? s.target : scroller.scrollLeft;
         return railNearestIndex(points, pos);
+      };
+
+      const currentIndex = () => {
+        const n = getLogicalCount();
+        if (!n) return 0;
+        return ((currentPhysicalIndex() % n) + n) % n;
       };
 
       const suppressNextClick = () => {
@@ -1227,12 +1289,19 @@
         }, 0);
       };
 
+      let wrapTimer = 0;
       scroller.addEventListener('scroll', () => {
         cancelAnimationFrame(scrollRaf);
         scrollRaf = requestAnimationFrame(() => {
           const points = railSnapPoints(scroller, track);
-          if (points.length) {
-            onIndex(railNearestIndex(points, scroller.scrollLeft));
+          const n = getLogicalCount();
+          if (points.length && n) {
+            const phys = railNearestIndex(points, scroller.scrollLeft);
+            onIndex(((phys % n) + n) % n);
+          }
+          if (s.mode === 'idle') {
+            clearTimeout(wrapTimer);
+            wrapTimer = setTimeout(normalizeToCenterSet, 90);
           }
         });
       }, { passive: true });
@@ -1240,6 +1309,7 @@
       scroller.addEventListener('pointerdown', (e) => {
         if (e.pointerType !== 'mouse' || e.button !== 0) return;
         cancelAnimationFrame(s.raf);
+        clearTimeout(wrapTimer);
         s.caught = s.mode === 'spring';
         s.pos = s.caught ? s.pos : scroller.scrollLeft;
         s.mode = 'pressing';
@@ -1260,6 +1330,7 @@
         }
         if (s.mode !== 'dragging') return;
         s.pos = s.startPos - dx;
+        shiftDuringDragOrSpring();
         apply(s.pos);
         s.samples.push({ t: e.timeStamp, x: e.clientX });
         while (s.samples.length > 2 && e.timeStamp - s.samples[0].t > 100) {
@@ -1313,49 +1384,42 @@
 
       scroller.addEventListener('keydown', (e) => {
         if (e.target !== scroller) return;
-        const last = track.children.length - 1;
-        if (last < 0) return;
-        const points = railSnapPoints(scroller, track);
-        const index = railNearestIndex(
-          points,
-          s.mode === 'spring' ? s.target : scroller.scrollLeft
-        );
+        const n = getLogicalCount();
+        if (!n) return;
+        const phys = currentPhysicalIndex();
         let next = -1;
         switch (e.key) {
           case 'ArrowLeft':
-            next = index - 1;
+            next = phys - 1;
             break;
           case 'ArrowRight':
-            next = index + 1;
+            next = phys + 1;
             break;
           case 'Home':
-            next = 0;
+            next = n;
             break;
           case 'End':
-            next = last;
+            next = n * 2 - 1;
             break;
           default:
             return;
         }
         e.preventDefault();
-        goTo(next);
+        goToPhysical(next);
       });
 
-      return { goTo, currentIndex };
+      return { goTo, goToPhysical, currentIndex, currentPhysicalIndex };
     }
 
     let railController = null;
     let railInitialized = false;
+    let railLogicalCount = 0;
 
     function updateRailControls(activeIdx, total) {
       const counter = document.getElementById('rail-counter');
-      const prevBtn = document.getElementById('rail-prev');
-      const nextBtn = document.getElementById('rail-next');
-      if (counter) {
+      if (counter && total > 0) {
         counter.textContent = `${String(activeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
       }
-      if (prevBtn) prevBtn.setAttribute('aria-disabled', String(activeIdx <= 0));
-      if (nextBtn) nextBtn.setAttribute('aria-disabled', String(activeIdx >= total - 1));
     }
 
     function initRailController() {
@@ -1364,15 +1428,20 @@
       const track = document.getElementById('rail-track');
       if (!scroller || !track) return;
 
-      railController = createMomentumRail(scroller, track, (idx) => {
-        updateRailControls(idx, track.children.length);
-      });
+      railController = createMomentumRail(
+        scroller,
+        track,
+        () => railLogicalCount,
+        (idx) => {
+          updateRailControls(idx, railLogicalCount);
+        }
+      );
 
       document.getElementById('rail-prev')?.addEventListener('click', () => {
-        railController.goTo(railController.currentIndex() - 1);
+        railController.goToPhysical(railController.currentPhysicalIndex() - 1);
       });
       document.getElementById('rail-next')?.addEventListener('click', () => {
-        railController.goTo(railController.currentIndex() + 1);
+        railController.goToPhysical(railController.currentPhysicalIndex() + 1);
       });
     }
 
@@ -1382,60 +1451,69 @@
       initRailController();
 
       const railItems = getRibbonItems();
-      const needsBuild = track.children.length !== railItems.length;
+      railLogicalCount = railItems.length;
+      const totalDomCount = railItems.length * 3;
+      const needsBuild = track.children.length !== totalDomCount;
 
       if (needsBuild) {
         track.innerHTML = '';
-        railItems.forEach((item, i) => {
-          const li = document.createElement('li');
-          li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
-          li.dataset.key = item.key;
+        for (let setIdx = 0; setIdx < 3; setIdx++) {
+          railItems.forEach((item, i) => {
+            const physIndex = setIdx * railItems.length + i;
+            const li = document.createElement('li');
+            li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
+            li.dataset.key = item.key;
+            if (setIdx !== 1) li.setAttribute('aria-hidden', 'true');
 
-          const tilt = document.createElement('div');
-          tilt.className = 'rail-tilt';
-          tilt.style.background = item.bg;
-          tilt.style.color = item.text;
-
-          const count = countForCat(item.key);
-          tilt.innerHTML = `
-            <div class="rail-layer" style="--rail-depth:10%;">${motifSvg(i + 1, item.accent)}</div>
-            <div class="ribbon-cat">${item.tag}</div>
-            <div class="ribbon-title">${escapeHtml(item.label)}</div>
-            <div class="ribbon-date rail-details">${count} Essays</div>
-            <button type="button" class="rail-card-btn" aria-label="${escapeHtml(item.label)} (${count} Essays)"></button>
-          `;
-
-          tilt.querySelector('.rail-card-btn').addEventListener('click', () => {
-            activeCat = item.key;
-            if (item.key === 'Popular') {
-              sortMode = 'popular';
-              document.getElementById('sort-select').value = 'popular';
-            }
-            renderAll();
-            railController?.goTo(i);
-          });
-
-          li.appendChild(tilt);
-          track.appendChild(li);
-        });
-      } else {
-        railItems.forEach((item, i) => {
-          const li = track.children[i];
-          if (!li) return;
-          li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
-          const tilt = li.querySelector('.rail-tilt');
-          if (tilt) {
+            const tilt = document.createElement('div');
+            tilt.className = 'rail-tilt';
             tilt.style.background = item.bg;
             tilt.style.color = item.text;
-          }
-          const layer = li.querySelector('.rail-layer');
-          if (layer) layer.innerHTML = motifSvg(i + 1, item.accent);
-          const count = countForCat(item.key);
-          const dateEl = li.querySelector('.ribbon-date');
-          if (dateEl) dateEl.textContent = `${count} Essays`;
-          const btn = li.querySelector('.rail-card-btn');
-          if (btn) btn.setAttribute('aria-label', `${item.label} (${count} Essays)`);
-        });
+
+            const count = countForCat(item.key);
+            tilt.innerHTML = `
+              <div class="rail-layer" style="--rail-depth:10%;">${motifSvg(i + 1, item.accent)}</div>
+              <div class="ribbon-cat">${item.tag}</div>
+              <div class="ribbon-title">${escapeHtml(item.label)}</div>
+              <div class="ribbon-date rail-details">${count} Essays</div>
+              <button type="button" class="rail-card-btn" aria-label="${escapeHtml(item.label)} (${count} Essays)"${setIdx !== 1 ? ' tabindex="-1"' : ''}></button>
+            `;
+
+            tilt.querySelector('.rail-card-btn').addEventListener('click', () => {
+              activeCat = item.key;
+              if (item.key === 'Popular') {
+                sortMode = 'popular';
+                document.getElementById('sort-select').value = 'popular';
+              }
+              renderAll();
+              railController?.goToPhysical(physIndex);
+            });
+
+            li.appendChild(tilt);
+            track.appendChild(li);
+          });
+        }
+      } else {
+        for (let setIdx = 0; setIdx < 3; setIdx++) {
+          railItems.forEach((item, i) => {
+            const physIndex = setIdx * railItems.length + i;
+            const li = track.children[physIndex];
+            if (!li) return;
+            li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
+            const tilt = li.querySelector('.rail-tilt');
+            if (tilt) {
+              tilt.style.background = item.bg;
+              tilt.style.color = item.text;
+            }
+            const layer = li.querySelector('.rail-layer');
+            if (layer) layer.innerHTML = motifSvg(i + 1, item.accent);
+            const count = countForCat(item.key);
+            const dateEl = li.querySelector('.ribbon-date');
+            if (dateEl) dateEl.textContent = `${count} Essays`;
+            const btn = li.querySelector('.rail-card-btn');
+            if (btn) btn.setAttribute('aria-label', `${item.label} (${count} Essays)`);
+          });
+        }
       }
 
       if (!railInitialized && articles.length > 0) {
@@ -1445,7 +1523,7 @@
           railController?.goTo(startIdx, true);
         });
       } else {
-        updateRailControls(railController ? railController.currentIndex() : 0, railItems.length);
+        updateRailControls(railController ? railController.currentIndex() : 0, railLogicalCount);
       }
     }
 
