@@ -237,52 +237,204 @@
       font-size: 14px; color: var(--muted); max-width: 540px; margin: 0 auto 26px;
     }
 
-    .ribbon-stage {
-      perspective: 1400px;
-      padding: 30px 24px 30px;
-      display: flex; align-items: center; justify-content: center;
-      gap: 12px;
-      overflow-x: auto; scrollbar-width: none;
+    /* Momentum Rail: scroll-driven cover-flow + spring physics */
+    .momentum-rail {
+      container-type: inline-size;
+      width: 100%;
+      --rail-card: 11.5rem;
+      position: relative;
     }
-    .ribbon-stage::-webkit-scrollbar { display: none; }
+    @media (min-width: 640px) {
+      .momentum-rail { --rail-card: 12.5rem; }
+    }
+    @media (min-width: 960px) {
+      .momentum-rail { --rail-card: 13.5rem; }
+    }
 
-    .ribbon-card {
-      flex: 0 0 132px;
-      height: 158px;
-      border-radius: 14px;
-      padding: 13px;
-      color: #F8FAFC;
-      display: flex; flex-direction: column; justify-content: space-between;
-      text-align: left;
+    .rail-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 4px 4px;
+    }
+    .rail-counter {
+      font-family: 'Geist Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+    .rail-arrows {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rail-arrow {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
-      position: relative; overflow: hidden;
+      transition: background-color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .rail-arrow:hover:not([aria-disabled="true"]) {
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+    .rail-arrow:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .rail-arrow[aria-disabled="true"] {
+      cursor: default;
+      opacity: 0.4;
+    }
+    .rail-arrow svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .rail-scroller {
+      position: relative;
+      scroll-snap-type: x mandatory;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding: 26px 0 32px;
+      outline: none;
+      scrollbar-width: none;
+    }
+    .rail-scroller::-webkit-scrollbar { display: none; }
+    .rail-scroller:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--ink);
+      border-radius: 16px;
+    }
+    .rail-scroller[data-free="true"] { scroll-snap-type: none; }
+    @media (pointer: fine) {
+      .rail-scroller {
+        cursor: grab;
+        user-select: none;
+      }
+      .rail-scroller[data-dragging="true"] {
+        cursor: grabbing;
+      }
+    }
+
+    .rail-track {
+      position: relative;
+      display: flex;
+      width: max-content;
+      gap: 16px;
+      list-style: none;
+      padding-inline: calc(50cqw - var(--rail-card) / 2);
+    }
+
+    .rail-card {
+      width: var(--rail-card);
+      flex: none;
+      scroll-snap-align: center;
+    }
+
+    .rail-tilt {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 16px;
+      padding: 16px;
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      overflow: hidden;
       box-shadow: var(--card-shadow);
       border: 2px solid transparent;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.25s ease, opacity 0.25s ease;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
-    .ribbon-card:hover {
-      transform: translateY(-10px) scale(1.06) rotateY(0deg) !important;
-      z-index: 10;
-      box-shadow: 0 24px 40px -10px rgba(0, 0, 0, 0.4);
-    }
-    .ribbon-card.active {
-      transform: translateY(-12px) scale(1.08) rotateY(0deg) !important;
-      z-index: 12;
+    .rail-card.active .rail-tilt {
       border-color: #FFFFFF;
       box-shadow: 0 26px 44px -10px rgba(37, 99, 235, 0.48), 0 0 0 3px var(--accent);
     }
+    .rail-card-btn {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: transparent;
+      border: none;
+      cursor: inherit;
+      border-radius: 16px;
+      outline: none;
+    }
+    .rail-card-btn:focus-visible {
+      box-shadow: inset 0 0 0 2px #FFFFFF;
+    }
+
+    .rail-layer {
+      position: absolute;
+      inset: 0 -15%;
+      width: 130%;
+      pointer-events: none;
+      --rail-depth: 10%;
+    }
+    .rail-layer .edition-motif {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      right: auto;
+      top: auto;
+      opacity: 0.24;
+    }
+
     .ribbon-cat {
       font-family: 'Geist Mono', monospace;
-      font-size: 9.5px; opacity: 0.85; letter-spacing: 0.06em; text-transform: uppercase;
+      font-size: 10px; opacity: 0.85; letter-spacing: 0.06em; text-transform: uppercase;
+      position: relative; z-index: 2; pointer-events: none;
     }
     .ribbon-title {
       font-family: 'Noto Serif KR', serif;
-      font-size: 15px; font-weight: 700; line-height: 1.3;
+      font-size: 17px; font-weight: 700; line-height: 1.3;
       word-break: keep-all;
+      position: relative; z-index: 2; pointer-events: none;
     }
     .ribbon-date {
       font-family: 'Geist Mono', monospace;
-      font-size: 10px; opacity: 0.78;
+      font-size: 11px; opacity: 0.82;
+      position: relative; z-index: 2; pointer-events: none;
+    }
+
+    @keyframes kokonutui-rail-tilt {
+      0% { transform: perspective(900px) translateZ(-180px) rotateY(-14deg); }
+      50% { transform: perspective(900px) translateZ(0) rotateY(0deg); }
+      100% { transform: perspective(900px) translateZ(-180px) rotateY(14deg); }
+    }
+    @keyframes kokonutui-rail-parallax {
+      from { transform: translate3d(calc(var(--rail-depth) * -1), 0, 0); }
+      to { transform: translate3d(var(--rail-depth), 0, 0); }
+    }
+    @keyframes kokonutui-rail-details {
+      0%, 28% { opacity: 0.62; transform: translate3d(0, 4px, 0); }
+      45%, 55% { opacity: 1; transform: translate3d(0, 0, 0); }
+      72%, 100% { opacity: 0.62; transform: translate3d(0, 4px, 0); }
+    }
+    @supports (animation-timeline: view()) {
+      .rail-card { view-timeline: --kokonutui-rail inline; }
+      .rail-details {
+        animation: kokonutui-rail-details linear both;
+        animation-timeline: --kokonutui-rail;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .rail-tilt {
+          animation: kokonutui-rail-tilt linear both;
+          animation-timeline: --kokonutui-rail;
+        }
+        .rail-layer {
+          animation: kokonutui-rail-parallax linear both;
+          animation-timeline: --kokonutui-rail;
+        }
+      }
     }
 
     /* Shopify Editions-inspired Physical Studio Shelves */
@@ -662,7 +814,22 @@
     <div class="hero-eyebrow" id="hero-eyebrow">CURATED ARCHIVE · 182 ESSAYS</div>
     <h1 class="hero-title" id="section-heading">사유의 서재, 모든 기록들</h1>
     <p class="hero-sub">주제 타일을 선택해 서재 선반을 탐색하고, 표지를 눌러 책장을 넘기듯 읽어보세요.</p>
-    <div class="ribbon-stage" id="ribbon-stage" aria-label="Topic categories"></div>
+    <div class="momentum-rail" id="momentum-rail" aria-label="Topic categories" aria-roledescription="carousel">
+      <div class="rail-controls">
+        <span class="rail-counter" id="rail-counter" aria-live="polite">01 / 09</span>
+        <div class="rail-arrows">
+          <button type="button" class="rail-arrow" id="rail-prev" aria-label="Previous" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="rail-arrow" id="rail-next" aria-label="Next" aria-disabled="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="rail-scroller" id="rail-scroller" tabindex="0" aria-label="Topic categories, use arrow keys to move">
+        <ul class="rail-track" id="rail-track"></ul>
+      </div>
+    </div>
   </section>
 
   <!-- Shopify Editions-inspired Physical Shelves -->
@@ -917,76 +1084,369 @@
       return list;
     }
 
-    function renderCategoryRibbon() {
-      const stage = document.getElementById('ribbon-stage');
-      stage.innerHTML = '';
-      const railItems = getRibbonItems();
-      const mid = (railItems.length - 1) / 2;
+    const RAIL_STIFFNESS = 170;
+    const RAIL_DAMPING = 26;
+    const RAIL_DECELERATION = 0.997;
+    const RAIL_DRAG_THRESHOLD = 4;
 
-      railItems.forEach((item, i) => {
-        const dist = i - mid;
-        const rotY = -dist * 8.5;
-        const scale = 1 - Math.abs(dist) * 0.045;
-        const ty = Math.abs(dist) * 4.5;
-        const count = countForCat(item.key);
+    const railRubber = (overshoot, size) =>
+      Math.sign(overshoot) *
+      (1 - 1 / ((Math.abs(overshoot) * 0.55) / size + 1)) *
+      size;
 
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'ribbon-card' + (item.key === activeCat ? ' active' : '');
-        card.style.background = item.bg;
-        card.style.color = item.text;
-        card.style.transform = `rotateY(${rotY}deg) scale(${scale}) translateY(${ty}px)`;
-        card.innerHTML = `
-          ${motifSvg(i + 1, item.accent)}
-          <div class="ribbon-cat" style="position:relative;z-index:2;">${item.tag}</div>
-          <div class="ribbon-title" style="position:relative;z-index:2;">${escapeHtml(item.label)}</div>
-          <div class="ribbon-date" style="position:relative;z-index:2;">${count} Essays</div>
-        `;
-        card.addEventListener('click', () => {
-          activeCat = item.key;
-          if (item.key === 'Popular') {
-            sortMode = 'popular';
-            document.getElementById('sort-select').value = 'popular';
-          }
-          async function initGallery() {
-      try {
-        const [artRes, graphRes] = await Promise.all([
-          fetch('./api/articles.json'),
-          fetch('./api/graph.json').catch(() => null),
-        ]);
-        if (artRes.ok) {
-          articles = await artRes.json();
-          articleMap = new Map(articles.map((a) => [a.id, a]));
-        }
-        if (graphRes && graphRes.ok) {
-          const g = await graphRes.json();
-          const degMap = new Map();
-          (g.nodes || []).forEach((n) => {
-            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
-          });
-          articles.forEach((a) => {
-            a.connections = degMap.get(a.id) || a.connections || 1;
-          });
-          (g.edges || []).forEach((e) => {
-            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
-            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
-            if (f && t && f !== t) {
-              if (!neighborMap.has(f)) neighborMap.set(f, []);
-              if (!neighborMap.has(t)) neighborMap.set(t, []);
-              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
-              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
-            }
-          });
-        }
-      } catch (err) {
-        console.error('Failed to load gallery data:', err);
-      }
-      renderAll();
-    }
-    initGallery();
-        });
-        stage.appendChild(card);
+    const railClamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+    const railMaxScroll = (scroller) =>
+      Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+
+    const railSnapPoints = (scroller, track) => {
+      const max = railMaxScroll(scroller);
+      return Array.from(track.children, (child) => {
+        const center = track.offsetLeft + child.offsetLeft + child.offsetWidth / 2;
+        return railClamp(center - scroller.clientWidth / 2, 0, max);
       });
+    };
+
+    const railNearestIndex = (points, pos) => {
+      let best = 0;
+      for (let i = 1; i < points.length; i++) {
+        if (Math.abs(points[i] - pos) < Math.abs(points[best] - pos)) {
+          best = i;
+        }
+      }
+      return best;
+    };
+
+    const railReleaseVelocity = (samples, now) => {
+      const first = samples[0];
+      const last = samples[samples.length - 1] ?? first;
+      const dt = last.t - first.t;
+      if (dt <= 0 || now - last.t > 60) return 0;
+      return -(last.x - first.x) / dt;
+    };
+
+    function createMomentumRail(scroller, track, onIndex) {
+      const s = {
+        mode: 'idle',
+        pointerId: -1,
+        startX: 0,
+        startPos: 0,
+        pos: 0,
+        vel: 0,
+        target: 0,
+        samples: [],
+        raf: 0,
+        last: 0,
+        suppressClick: false,
+        caught: false,
+      };
+      let scrollRaf = 0;
+
+      const apply = (pos) => {
+        const inRange = railClamp(pos, 0, railMaxScroll(scroller));
+        scroller.scrollLeft = inRange;
+        const over = pos - inRange;
+        track.style.transform =
+          Math.abs(over) > 0.1
+            ? `translate3d(${(-railRubber(over, scroller.clientWidth)).toFixed(2)}px,0,0)`
+            : '';
+      };
+
+      const setFree = (free) => {
+        scroller.dataset.free = String(free);
+      };
+
+      const step = (now) => {
+        const dt = Math.min((now - s.last) / 1000, 1 / 30);
+        s.last = now;
+        const h = dt / 4;
+        for (let i = 0; i < 4; i++) {
+          const accel = -RAIL_STIFFNESS * (s.pos - s.target) - RAIL_DAMPING * s.vel;
+          s.vel += accel * h;
+          s.pos += s.vel * h;
+        }
+        if (Math.abs(s.pos - s.target) < 0.5 && Math.abs(s.vel) < 8) {
+          s.pos = s.target;
+          s.vel = 0;
+          s.mode = 'idle';
+          apply(s.target);
+          setFree(false);
+          return;
+        }
+        apply(s.pos);
+        s.raf = requestAnimationFrame(step);
+      };
+
+      const springTo = (target, velocity) => {
+        cancelAnimationFrame(s.raf);
+        if (s.mode === 'idle') {
+          s.pos = scroller.scrollLeft;
+        }
+        s.target = target;
+        s.vel = velocity;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          s.mode = 'idle';
+          s.pos = target;
+          apply(target);
+          setFree(false);
+          return;
+        }
+        s.mode = 'spring';
+        setFree(true);
+        s.last = performance.now();
+        s.raf = requestAnimationFrame(step);
+      };
+
+      const goTo = (index, instant = false) => {
+        const points = railSnapPoints(scroller, track);
+        if (!points.length) return;
+        const i = railClamp(index, 0, points.length - 1);
+        if (instant) {
+          cancelAnimationFrame(s.raf);
+          s.mode = 'idle';
+          s.pos = points[i];
+          apply(points[i]);
+          setFree(false);
+          onIndex(i);
+          return;
+        }
+        springTo(points[i], s.mode === 'spring' ? s.vel : 0);
+      };
+
+      const currentIndex = () => {
+        const points = railSnapPoints(scroller, track);
+        if (!points.length) return 0;
+        const pos = s.mode === 'spring' ? s.target : scroller.scrollLeft;
+        return railNearestIndex(points, pos);
+      };
+
+      const suppressNextClick = () => {
+        s.suppressClick = true;
+        setTimeout(() => {
+          s.suppressClick = false;
+        }, 0);
+      };
+
+      scroller.addEventListener('scroll', () => {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = requestAnimationFrame(() => {
+          const points = railSnapPoints(scroller, track);
+          if (points.length) {
+            onIndex(railNearestIndex(points, scroller.scrollLeft));
+          }
+        });
+      }, { passive: true });
+
+      scroller.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        cancelAnimationFrame(s.raf);
+        s.caught = s.mode === 'spring';
+        s.pos = s.caught ? s.pos : scroller.scrollLeft;
+        s.mode = 'pressing';
+        s.pointerId = e.pointerId;
+        s.startX = e.clientX;
+        s.startPos = s.pos;
+        s.samples = [{ t: e.timeStamp, x: e.clientX }];
+      });
+
+      scroller.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== s.pointerId) return;
+        const dx = e.clientX - s.startX;
+        if (s.mode === 'pressing' && Math.abs(dx) > RAIL_DRAG_THRESHOLD) {
+          s.mode = 'dragging';
+          scroller.setPointerCapture(e.pointerId);
+          scroller.dataset.dragging = 'true';
+          setFree(true);
+        }
+        if (s.mode !== 'dragging') return;
+        s.pos = s.startPos - dx;
+        apply(s.pos);
+        s.samples.push({ t: e.timeStamp, x: e.clientX });
+        while (s.samples.length > 2 && e.timeStamp - s.samples[0].t > 100) {
+          s.samples.shift();
+        }
+      });
+
+      const onRelease = (e) => {
+        if (e.pointerId !== s.pointerId) return;
+        s.pointerId = -1;
+        if (s.mode !== 'dragging') {
+          if (s.caught) {
+            suppressNextClick();
+            const points = railSnapPoints(scroller, track);
+            springTo(points[railNearestIndex(points, s.pos)], 0);
+            return;
+          }
+          s.mode = 'idle';
+          setFree(false);
+          return;
+        }
+        scroller.dataset.dragging = 'false';
+        suppressNextClick();
+        const v = railReleaseVelocity(s.samples, e.timeStamp);
+        const projected = s.pos + (v * RAIL_DECELERATION) / (1 - RAIL_DECELERATION);
+        const points = railSnapPoints(scroller, track);
+        springTo(points[railNearestIndex(points, projected)], v * 1000);
+      };
+
+      scroller.addEventListener('pointerup', onRelease);
+      scroller.addEventListener('pointercancel', onRelease);
+      scroller.addEventListener('lostpointercapture', onRelease);
+
+      scroller.addEventListener('click', (e) => {
+        if (s.suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          s.suppressClick = false;
+        }
+      }, true);
+
+      const onNativeInput = () => {
+        if (s.mode !== 'spring') return;
+        cancelAnimationFrame(s.raf);
+        s.mode = 'idle';
+        apply(railClamp(s.pos, 0, railMaxScroll(scroller)));
+        setFree(false);
+      };
+      scroller.addEventListener('wheel', onNativeInput, { passive: true });
+      scroller.addEventListener('touchstart', onNativeInput, { passive: true });
+
+      scroller.addEventListener('keydown', (e) => {
+        if (e.target !== scroller) return;
+        const last = track.children.length - 1;
+        if (last < 0) return;
+        const points = railSnapPoints(scroller, track);
+        const index = railNearestIndex(
+          points,
+          s.mode === 'spring' ? s.target : scroller.scrollLeft
+        );
+        let next = -1;
+        switch (e.key) {
+          case 'ArrowLeft':
+            next = index - 1;
+            break;
+          case 'ArrowRight':
+            next = index + 1;
+            break;
+          case 'Home':
+            next = 0;
+            break;
+          case 'End':
+            next = last;
+            break;
+          default:
+            return;
+        }
+        e.preventDefault();
+        goTo(next);
+      });
+
+      return { goTo, currentIndex };
+    }
+
+    let railController = null;
+    let railInitialized = false;
+
+    function updateRailControls(activeIdx, total) {
+      const counter = document.getElementById('rail-counter');
+      const prevBtn = document.getElementById('rail-prev');
+      const nextBtn = document.getElementById('rail-next');
+      if (counter) {
+        counter.textContent = `${String(activeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      }
+      if (prevBtn) prevBtn.setAttribute('aria-disabled', String(activeIdx <= 0));
+      if (nextBtn) nextBtn.setAttribute('aria-disabled', String(activeIdx >= total - 1));
+    }
+
+    function initRailController() {
+      if (railController) return;
+      const scroller = document.getElementById('rail-scroller');
+      const track = document.getElementById('rail-track');
+      if (!scroller || !track) return;
+
+      railController = createMomentumRail(scroller, track, (idx) => {
+        updateRailControls(idx, track.children.length);
+      });
+
+      document.getElementById('rail-prev')?.addEventListener('click', () => {
+        railController.goTo(railController.currentIndex() - 1);
+      });
+      document.getElementById('rail-next')?.addEventListener('click', () => {
+        railController.goTo(railController.currentIndex() + 1);
+      });
+    }
+
+    function renderCategoryRibbon() {
+      const track = document.getElementById('rail-track');
+      if (!track) return;
+      initRailController();
+
+      const railItems = getRibbonItems();
+      const needsBuild = track.children.length !== railItems.length;
+
+      if (needsBuild) {
+        track.innerHTML = '';
+        railItems.forEach((item, i) => {
+          const li = document.createElement('li');
+          li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
+          li.dataset.key = item.key;
+
+          const tilt = document.createElement('div');
+          tilt.className = 'rail-tilt';
+          tilt.style.background = item.bg;
+          tilt.style.color = item.text;
+
+          const count = countForCat(item.key);
+          tilt.innerHTML = `
+            <div class="rail-layer" style="--rail-depth:10%;">${motifSvg(i + 1, item.accent)}</div>
+            <div class="ribbon-cat">${item.tag}</div>
+            <div class="ribbon-title">${escapeHtml(item.label)}</div>
+            <div class="ribbon-date rail-details">${count} Essays</div>
+            <button type="button" class="rail-card-btn" aria-label="${escapeHtml(item.label)} (${count} Essays)"></button>
+          `;
+
+          tilt.querySelector('.rail-card-btn').addEventListener('click', () => {
+            activeCat = item.key;
+            if (item.key === 'Popular') {
+              sortMode = 'popular';
+              document.getElementById('sort-select').value = 'popular';
+            }
+            renderAll();
+            railController?.goTo(i);
+          });
+
+          li.appendChild(tilt);
+          track.appendChild(li);
+        });
+      } else {
+        railItems.forEach((item, i) => {
+          const li = track.children[i];
+          if (!li) return;
+          li.className = 'rail-card' + (item.key === activeCat ? ' active' : '');
+          const tilt = li.querySelector('.rail-tilt');
+          if (tilt) {
+            tilt.style.background = item.bg;
+            tilt.style.color = item.text;
+          }
+          const layer = li.querySelector('.rail-layer');
+          if (layer) layer.innerHTML = motifSvg(i + 1, item.accent);
+          const count = countForCat(item.key);
+          const dateEl = li.querySelector('.ribbon-date');
+          if (dateEl) dateEl.textContent = `${count} Essays`;
+          const btn = li.querySelector('.rail-card-btn');
+          if (btn) btn.setAttribute('aria-label', `${item.label} (${count} Essays)`);
+        });
+      }
+
+      if (!railInitialized && articles.length > 0) {
+        railInitialized = true;
+        const startIdx = Math.max(0, railItems.findIndex((it) => it.key === activeCat));
+        requestAnimationFrame(() => {
+          railController?.goTo(startIdx, true);
+        });
+      } else {
+        updateRailControls(railController ? railController.currentIndex() : 0, railItems.length);
+      }
     }
 
     function getCols() {
