@@ -44,6 +44,7 @@
       --accent-soft: #D1C3F6;
     }
 
+    :root.dark,
     body.dark {
       /* Dark Mode Palette: #1F1F23, #FFFFFF, #F6EF52, #3F3E41, #A6AC8F */
       --bg: #1F1F23;
@@ -66,18 +67,31 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
+    html {
       min-height: 100%;
+      background-color: var(--bg);
+      overscroll-behavior-y: none;
+    }
+    body {
+      min-height: 100%;
+      background-color: transparent;
+      color: var(--ink);
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background-color: var(--bg);
       background-image:
         radial-gradient(var(--dot-color) 1px, transparent 1px),
         var(--bg-radial);
       background-size: 22px 22px, 100% 100%;
-      background-attachment: fixed;
-      color: var(--ink);
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      transition: background 0.3s ease, color 0.3s ease;
-      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.3s ease;
     }
 
     /* Sticky Top Bar + StockSnap Category Line */
@@ -1153,6 +1167,7 @@
     const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
       document.body.classList.toggle('dark', dark);
       themeBtn.innerHTML = dark ? SUN_SVG : MOON_SVG;
       localStorage.setItem('drbrooks-atelier-theme', dark ? 'dark' : 'light');
