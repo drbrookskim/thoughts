@@ -939,28 +939,35 @@ html, body {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 11px;
+    padding: 5px 12px;
     border-radius: var(--radius-pill);
     border: 0;
     background: transparent;
     color: var(--text-secondary);
     font-family: var(--font-mono);
     font-size: 11px;
+    font-weight: 500;
     cursor: pointer;
-    opacity: 0.55;
-    transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+    opacity: 0.45;
+    transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, transform 0.15s ease;
     white-space: nowrap;
 }
 
 .rel-chip:hover {
-    opacity: 0.9;
+    opacity: 0.85;
     color: var(--text-primary);
 }
 
 .rel-chip.active {
-    background: var(--bg-surface-hover);
-    color: var(--text-primary);
+    background: var(--text-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
     opacity: 1;
+}
+
+.theme-dark .rel-chip.active {
+    background: #EF9035;
+    color: #111111;
 }
 
 .rel-line {
@@ -979,6 +986,10 @@ html, body {
 
 .rel-dotted {
     border-top: 2px dotted var(--color-primary);
+}
+
+.rel-chip.active .rel-dotted {
+    border-top-color: currentColor;
 }
 
 /* Graph Node Inspector Card */

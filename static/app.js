@@ -1322,38 +1322,40 @@ document.addEventListener('DOMContentLoaded', () => {
                 restoreGraphFocus();
             });
 
-            // Obsidian Water & Gravity Spring Physics:
-            // Nodes gently float as if on water, and dragging a node slowly pulls
-            // 1/2/3-hop connected nodes along via viscous spring-damped inertia.
+            // Obsidian-style Live Edge-Spring Physics:
+            // Starts at precomputed equilibrium (zero initial scatter), then runs real
+            // Hookean edge springs + soft local repulsion + gentle home tether so
+            // dragging and releasing a node behaves like Obsidian's elastic web.
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const waterHomes = {};
-            const waterVel = {};
-            const waterPhases = {};
-            data.nodes.forEach((n, idx) => {
-                const seed = (idx * 9301 + 49297) % 233280;
-                const r1 = seed / 233280;
-                const r2 = ((seed * 9301 + 49297) % 233280) / 233280;
-                waterHomes[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
-                waterVel[n.id] = { vx: 0, vy: 0 };
-                waterPhases[n.id] = {
-                    px: r1 * Math.PI * 2,
-                    py: r2 * Math.PI * 2,
-                    fx: 0.75 + r1 * 0.5,
-                    fy: 0.65 + r2 * 0.5,
-                };
+            const simHomes = {};
+            const simVel = {};
+            data.nodes.forEach(n => {
+                simHomes[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
+                simVel[n.id] = { vx: 0, vy: 0 };
             });
 
-            let waterDrag = null;
-            let lastWaterTime = performance.now();
+            // Precompute each edge's natural rest length from the settled layout
+            const simEdges = (data.edges || []).map(e => {
+                const a = simHomes[e.from];
+                const b = simHomes[e.to];
+                const rest = (a && b) ? Math.max(45, Math.hypot(a.x - b.x, a.y - b.y)) : 100;
+                return { from: e.from, to: e.to, rest, weight: e.weight || 0.5 };
+            });
+
+            let draggedNodeId = null;
+            let lastSimTime = performance.now();
             const currentNet = networkInstance;
+            const nodeIds = Object.keys(simHomes);
+            const forces = {};
+            nodeIds.forEach(id => { forces[id] = { fx: 0, fy: 0 }; });
 
-            function stepWaterPhysics(now) {
+            function stepObsidianPhysics(now) {
                 if (!networkInstance || networkInstance !== currentNet) return;
-                requestAnimationFrame(stepWaterPhysics);
+                requestAnimationFrame(stepObsidianPhysics);
 
-                const rawDt = (now - lastWaterTime) / 1000;
-                lastWaterTime = now;
-                const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+                const rawDt = (now - lastSimTime) / 1000;
+                lastSimTime = now;
+                const dt = Math.min(Math.max(rawDt, 0.001), 0.033);
 
                 if (graphViewContainer.classList.contains('hidden') || graphEntranceRaf !== null) {
                     return;
@@ -1362,67 +1364,98 @@ document.addEventListener('DOMContentLoaded', () => {
                 const bodies = networkInstance.body && networkInstance.body.nodes;
                 if (!bodies) return;
 
-                const t = reduceMotion ? 0 : now * 0.00075;
-                if (waterDrag) {
-                    if (waterDrag.releasing) {
-                        const decay = Math.exp(-2.8 * dt);
-                        waterDrag.smoothDx *= decay;
-                        waterDrag.smoothDy *= decay;
-                        if (Math.hypot(waterDrag.smoothDx, waterDrag.smoothDy) < 0.3) {
-                            waterDrag = null;
+                // Zero forces
+                for (let i = 0; i < nodeIds.length; i++) {
+                    const f = forces[nodeIds[i]];
+                    f.fx = 0;
+                    f.fy = 0;
+                }
+
+                // 1. Edge spring forces (Hooke's law along actual graph topology)
+                const edgeK = reduceMotion ? 0 : 18.0;
+                for (let i = 0; i < simEdges.length; i++) {
+                    const e = simEdges[i];
+                    const ba = bodies[e.from];
+                    const bb = bodies[e.to];
+                    if (!ba || !bb) continue;
+                    const dx = bb.x - ba.x;
+                    const dy = bb.y - ba.y;
+                    const dist = Math.hypot(dx, dy) || 0.001;
+                    const stretch = dist - e.rest;
+                    const mag = stretch * edgeK * (0.65 + 0.5 * e.weight);
+                    const fx = (dx / dist) * mag;
+                    const fy = (dy / dist) * mag;
+                    forces[e.from].fx += fx;
+                    forces[e.from].fy += fy;
+                    forces[e.to].fx -= fx;
+                    forces[e.to].fy -= fy;
+                }
+
+                // 2. Soft local repulsion so dragged clusters don't collapse onto neighbors
+                const repRadius = 68;
+                const repRadius2 = repRadius * repRadius;
+                const repStrength = reduceMotion ? 0 : 2400;
+                for (let i = 0; i < nodeIds.length; i++) {
+                    const idA = nodeIds[i];
+                    const ba = bodies[idA];
+                    if (!ba) continue;
+                    for (let j = i + 1; j < nodeIds.length; j++) {
+                        const idB = nodeIds[j];
+                        const bb = bodies[idB];
+                        if (!bb) continue;
+                        const dx = ba.x - bb.x;
+                        const dy = ba.y - bb.y;
+                        const d2 = dx * dx + dy * dy;
+                        if (d2 > 1 && d2 < repRadius2) {
+                            const d = Math.sqrt(d2);
+                            const push = ((repRadius - d) / repRadius) * (repStrength / d);
+                            const fx = (dx / d) * push;
+                            const fy = (dy / d) * push;
+                            forces[idA].fx += fx;
+                            forces[idA].fy += fy;
+                            forces[idB].fx -= fx;
+                            forces[idB].fy -= fy;
                         }
-                    } else {
-                        const follow = 1 - Math.exp(-8.5 * dt);
-                        waterDrag.smoothDx += (waterDrag.dx - waterDrag.smoothDx) * follow;
-                        waterDrag.smoothDy += (waterDrag.dy - waterDrag.smoothDy) * follow;
                     }
                 }
 
-                // Overdamped water spring in consistent SI units (px and seconds):
-                // omega = 4.5 rad/s (k = 20.25), c = 10.5 s^-1 (zeta = 1.17 -> zero bounce).
-                const springK = 20.25;
-                const dragC = 10.5;
+                // 3. Gentle home tether + viscous damping -> Obsidian-like elastic settle
+                const homeK = 2.6;
+                const damping = Math.exp(-6.2 * dt);
+                let anyMoving = draggedNodeId !== null;
 
-                const ids = Object.keys(waterHomes);
-                for (let i = 0; i < ids.length; i++) {
-                    const id = ids[i];
+                for (let i = 0; i < nodeIds.length; i++) {
+                    const id = nodeIds[i];
                     const body = bodies[id];
                     if (!body) continue;
 
-                    if (waterDrag && !waterDrag.releasing && waterDrag.id === id) {
-                        waterVel[id].vx = 0;
-                        waterVel[id].vy = 0;
+                    if (id === draggedNodeId) {
+                        simVel[id].vx = 0;
+                        simVel[id].vy = 0;
                         continue;
                     }
 
-                    const home = waterHomes[id];
-                    const ph = waterPhases[id];
-                    const floatX = reduceMotion ? 0 : Math.sin(t * ph.fx + ph.px) * 4.5;
-                    const floatY = reduceMotion ? 0 : Math.cos(t * ph.fy + ph.py) * 4.5;
+                    const home = simHomes[id];
+                    const f = forces[id];
+                    const ax = f.fx + (home.x - body.x) * homeK;
+                    const ay = f.fy + (home.y - body.y) * homeK;
 
-                    let pullX = 0;
-                    let pullY = 0;
-                    if (waterDrag && waterDrag.pulls[id]) {
-                        const p = waterDrag.pulls[id];
-                        pullX = waterDrag.smoothDx * p;
-                        pullY = waterDrag.smoothDy * p;
+                    const v = simVel[id];
+                    v.vx = (v.vx + ax * dt) * damping;
+                    v.vy = (v.vy + ay * dt) * damping;
+
+                    if (Math.abs(v.vx) > 0.15 || Math.abs(v.vy) > 0.15) {
+                        body.x += v.vx * dt;
+                        body.y += v.vy * dt;
+                        anyMoving = true;
                     }
-
-                    const targetX = home.x + floatX + pullX;
-                    const targetY = home.y + floatY + pullY;
-
-                    const v = waterVel[id];
-                    const ax = (targetX - body.x) * springK - v.vx * dragC;
-                    const ay = (targetY - body.y) * springK - v.vy * dragC;
-                    v.vx += ax * dt;
-                    v.vy += ay * dt;
-                    body.x += v.vx * dt;
-                    body.y += v.vy * dt;
                 }
 
-                networkInstance.redraw();
+                if (anyMoving) {
+                    networkInstance.redraw();
+                }
             }
-            requestAnimationFrame(stepWaterPhysics);
+            requestAnimationFrame(stepObsidianPhysics);
 
             networkInstance.on("dragStart", function (params) {
                 if (graphEntranceRaf) {
@@ -1430,66 +1463,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     graphEntranceRaf = null;
                 }
                 if (!params.nodes || !params.nodes.length) return;
-                const draggedId = params.nodes[0];
-                const body = networkInstance.body && networkInstance.body.nodes && networkInstance.body.nodes[draggedId];
-                const home = waterHomes[draggedId];
-                if (!home && !body) return;
-
-                const startX = body ? body.x : home.x;
-                const startY = body ? body.y : home.y;
-
-                const pulls = {};
-                const hop1 = graphAdjacency[draggedId] || new Set();
-                hop1.forEach(n1 => {
-                    if (n1 !== draggedId) pulls[n1] = 0.42;
-                });
-                hop1.forEach(n1 => {
-                    (graphAdjacency[n1] || new Set()).forEach(n2 => {
-                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.20;
-                    });
-                });
-                Object.keys(pulls).forEach(n2 => {
-                    if (pulls[n2] === 0.20) {
-                        (graphAdjacency[n2] || new Set()).forEach(n3 => {
-                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.08;
-                        });
-                    }
-                });
-
-                waterDrag = {
-                    id: draggedId,
-                    releasing: false,
-                    startX,
-                    startY,
-                    dx: 0,
-                    dy: 0,
-                    smoothDx: 0,
-                    smoothDy: 0,
-                    pulls,
-                };
-            });
-
-            networkInstance.on("dragging", function (params) {
-                if (!waterDrag || waterDrag.releasing || !params.nodes || !params.nodes.length) return;
-                const pos = networkInstance.getPositions([waterDrag.id]);
-                if (!pos[waterDrag.id]) return;
-                waterDrag.dx = pos[waterDrag.id].x - waterDrag.startX;
-                waterDrag.dy = pos[waterDrag.id].y - waterDrag.startY;
+                draggedNodeId = params.nodes[0];
             });
 
             networkInstance.on("dragEnd", function () {
-                if (!waterDrag) return;
-                const id = waterDrag.id;
-                const pos = networkInstance.getPositions([id]);
-                if (pos[id]) {
-                    waterHomes[id] = { x: pos[id].x, y: pos[id].y };
-                    if (waterVel[id]) {
-                        waterVel[id].vx = 0;
-                        waterVel[id].vy = 0;
-                    }
-                }
-                // Ease pulled neighbors back smoothly instead of snapping in 1 frame
-                waterDrag.releasing = true;
+                draggedNodeId = null;
             });
 
             // Obsidian-style hover focus: highlight connected nodes, fade rest
