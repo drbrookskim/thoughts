@@ -701,6 +701,207 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const activeRelations = new Set(['similar', 'has_concept', 'related_concept']);
+    let graphNodeLookup = {};
+
+    function applyRelationVisibility() {
+        if (!edgesDataset) return;
+        const updates = [];
+        edgesDataset.forEach(edge => {
+            const rel = edge.relation || 'similar';
+            const shouldHide = !activeRelations.has(rel);
+            if (Boolean(edge.hidden) !== shouldHide) {
+                updates.push({ id: edge.id, hidden: shouldHide });
+            }
+        });
+        if (updates.length) edgesDataset.update(updates);
+    }
+
+    document.querySelectorAll('.rel-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const rel = btn.getAttribute('data-relation');
+            if (!rel) return;
+            if (activeRelations.has(rel)) {
+                activeRelations.delete(rel);
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+            } else {
+                activeRelations.add(rel);
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+            }
+            applyRelationVisibility();
+        });
+    });
+
+    const inspectorEl = document.getElementById('graph-inspector');
+    const giBadges = document.getElementById('gi-badges');
+    const giTitle = document.getElementById('gi-title');
+    const giSub = document.getElementById('gi-sub');
+    const giBody = document.getElementById('gi-body');
+    const giFoot = document.getElementById('gi-foot');
+    const giClose = document.getElementById('gi-close');
+
+    function hideGraphInspector() {
+        if (inspectorEl) inspectorEl.classList.add('hidden');
+    }
+    if (giClose) giClose.addEventListener('click', hideGraphInspector);
+
+    function focusNodeFromInspector(targetId) {
+        if (!networkInstance || !graphNodeLookup[targetId]) return;
+        networkInstance.selectNodes([targetId]);
+        networkInstance.focus(targetId, { scale: 1.05, animation: { duration: 360, easingFunction: 'easeInOutQuad' } });
+        const neighbors = graphAdjacency[targetId] || new Set();
+        applyGraphDimming(id => id === targetId || neighbors.has(id));
+        inspectGraphNode(targetId);
+    }
+
+    function escapeGraphHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function inspectGraphNode(nodeId) {
+        if (!inspectorEl || !graphData || !graphNodeLookup[nodeId]) return;
+        const node = graphNodeLookup[nodeId];
+        const isArticle = node.type === 'article';
+
+        const conceptsOf = (id) => {
+            const set = new Set();
+            (graphData.edges || []).forEach(e => {
+                if (e.relation === 'has_concept') {
+                    if (e.from === id) set.add(e.to);
+                    else if (e.to === id) set.add(e.from);
+                }
+            });
+            return set;
+        };
+
+        giBadges.innerHTML = '';
+        giBody.innerHTML = '';
+        giFoot.innerHTML = '';
+
+        if (isArticle) {
+            const domain = node.domain || '';
+            giBadges.innerHTML =
+                `<span class="gi-badge accent">${escapeGraphHtml(node.category || '글')}</span>` +
+                (domain ? `<span class="gi-badge">${escapeGraphHtml(domain)}</span>` : '');
+            giTitle.textContent = node.label;
+            giSub.textContent = `${node.date || ''} · 연결 ${node.degree || 0}개`;
+
+            const myConcepts = [...conceptsOf(nodeId)].map(cid => graphNodeLookup[cid]).filter(Boolean);
+            if (myConcepts.length) {
+                const sec = document.createElement('div');
+                sec.innerHTML = `<div class="gi-section-label">핵심 개념 (${myConcepts.length})</div><div class="gi-chips"></div>`;
+                const chips = sec.querySelector('.gi-chips');
+                myConcepts.forEach(c => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gi-chip';
+                    b.textContent = c.label;
+                    b.addEventListener('click', () => focusNodeFromInspector(c.id));
+                    chips.appendChild(b);
+                });
+                giBody.appendChild(sec);
+            }
+
+            const myConceptIds = new Set(myConcepts.map(c => c.id));
+            const simEdges = (graphData.edges || [])
+                .filter(e => (e.relation || 'similar') === 'similar' && (e.from === nodeId || e.to === nodeId))
+                .map(e => {
+                    const otherId = e.from === nodeId ? e.to : e.from;
+                    const other = graphNodeLookup[otherId];
+                    if (!other) return null;
+                    const otherConcepts = conceptsOf(otherId);
+                    const shared = [...myConceptIds].filter(cid => otherConcepts.has(cid))
+                        .map(cid => graphNodeLookup[cid] && graphNodeLookup[cid].label)
+                        .filter(Boolean);
+                    return { node: other, weight: e.weight || 0, shared };
+                })
+                .filter(Boolean)
+                .sort((a, b) => b.weight - a.weight);
+
+            if (simEdges.length) {
+                const sec = document.createElement('div');
+                sec.innerHTML = `<div class="gi-section-label">유사 글 및 연결 근거 (${simEdges.length})</div><div class="gi-links"></div>`;
+                const list = sec.querySelector('.gi-links');
+                simEdges.forEach(item => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gi-link-item';
+                    const reason = item.shared.length
+                        ? `공통 개념: ${item.shared.join(', ')} · 유사도 ${item.weight}`
+                        : `문맥 유사도 ${item.weight} · ${item.node.category || ''}`;
+                    b.innerHTML = `<span class="gi-link-title">${escapeGraphHtml(item.node.label)}</span><span class="gi-link-reason">${escapeGraphHtml(reason)}</span>`;
+                    b.addEventListener('click', () => focusNodeFromInspector(item.node.id));
+                    list.appendChild(b);
+                });
+                giBody.appendChild(sec);
+            }
+
+            const readBtn = document.createElement('button');
+            readBtn.type = 'button';
+            readBtn.className = 'gi-read-btn';
+            readBtn.textContent = '원문 읽기 ↗';
+            readBtn.addEventListener('click', () => {
+                if (node.articleId) selectArticle(node.articleId, true, true);
+            });
+            giFoot.appendChild(readBtn);
+        } else {
+            const domains = (node.domains || []).join(', ');
+            const cats = (node.categories || []).join(', ');
+            giBadges.innerHTML =
+                `<span class="gi-badge accent">CONCEPT</span>` +
+                (domains ? `<span class="gi-badge">${escapeGraphHtml(domains)}</span>` : '');
+            giTitle.textContent = node.label;
+            giSub.textContent = cats ? `관련 범주: ${cats}` : `연결 ${node.degree || 0}개`;
+
+            const relatedConcepts = (graphData.edges || [])
+                .filter(e => e.relation === 'related_concept' && (e.from === nodeId || e.to === nodeId))
+                .map(e => graphNodeLookup[e.from === nodeId ? e.to : e.from])
+                .filter(Boolean);
+
+            if (relatedConcepts.length) {
+                const sec = document.createElement('div');
+                sec.innerHTML = `<div class="gi-section-label">연관 개념 (${relatedConcepts.length})</div><div class="gi-chips"></div>`;
+                const chips = sec.querySelector('.gi-chips');
+                relatedConcepts.forEach(c => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gi-chip';
+                    b.textContent = c.label;
+                    b.addEventListener('click', () => focusNodeFromInspector(c.id));
+                    chips.appendChild(b);
+                });
+                giBody.appendChild(sec);
+            }
+
+            const linkedArticles = (graphData.edges || [])
+                .filter(e => e.relation === 'has_concept' && (e.from === nodeId || e.to === nodeId))
+                .map(e => graphNodeLookup[e.from === nodeId ? e.to : e.from])
+                .filter(Boolean);
+
+            if (linkedArticles.length) {
+                const sec = document.createElement('div');
+                sec.innerHTML = `<div class="gi-section-label">이 개념을 다룬 글 (${linkedArticles.length})</div><div class="gi-links"></div>`;
+                const list = sec.querySelector('.gi-links');
+                linkedArticles.forEach(a => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'gi-link-item';
+                    b.innerHTML = `<span class="gi-link-title">${escapeGraphHtml(a.label)}</span><span class="gi-link-reason">${escapeGraphHtml(a.category || '')} · ${escapeGraphHtml(a.date || '')}</span>`;
+                    b.addEventListener('click', () => focusNodeFromInspector(a.id));
+                    list.appendChild(b);
+                });
+                giBody.appendChild(sec);
+            }
+        }
+
+        inspectorEl.classList.remove('hidden');
+    }
+
     // ==========================================================================
     // 🧠 OBSIDIAN KNOWLEDGE GRAPH VIEW ENGINE
     // ==========================================================================
@@ -961,6 +1162,7 @@ document.addEventListener('DOMContentLoaded', () => {
             entranceStart[node.id] = { x: node.x * 0.25, y: node.y * 0.25 };
             nodeById[node.id] = node;
         });
+        graphNodeLookup = nodeById;
 
         const pts = Object.values(positions);
         graphBounds = pts.length ? {
@@ -982,10 +1184,16 @@ document.addEventListener('DOMContentLoaded', () => {
             let nodeLabel = node.label;
             if (nodeLabel.length > 25) nodeLabel = nodeLabel.substring(0, 24) + "...";
 
+            const titleText = isArticle
+                ? `${node.label}\n(${node.category} | ${(meta && meta.date) || node.date || ''})`
+                : (node.categories && node.categories.length
+                    ? `${node.label}\n(개념 · ${node.categories.join(', ')})`
+                    : node.label);
+
             return {
                 id: node.id,
                 label: nodeLabel,
-                title: meta ? `${node.label}\n(${node.category} | ${meta.date})` : node.label,
+                title: titleText,
                 x: Math.round(node.x),
                 y: Math.round(node.y),
                 value: node.degree + 1,
@@ -1015,16 +1223,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const edgesArray = data.edges.map((edge, idx) => {
             (graphAdjacency[edge.from] = graphAdjacency[edge.from] || new Set()).add(edge.to);
             (graphAdjacency[edge.to] = graphAdjacency[edge.to] || new Set()).add(edge.from);
-            const sourceCategory = nodeById[edge.from] && nodeById[edge.from].category;
-            const sourceMeta = categories[sourceCategory];
+            const rel = edge.relation || 'similar';
+            const w = typeof edge.weight === 'number' ? edge.weight : 0.5;
+            const isConceptLink = rel === 'has_concept';
+            const isConceptPair = rel === 'related_concept';
             return {
                 id: 'e' + idx,
                 from: edge.from,
                 to: edge.to,
-                // Obsidian Graph View uses clean undirected hairline threads without arrowheads
+                relation: rel,
+                hidden: !activeRelations.has(rel),
+                dashes: isConceptPair ? [2, 3] : (isConceptLink ? [3, 4] : false),
+                width: isConceptPair ? 1.1 : (isConceptLink ? 0.7 : Number((0.7 + w * 1.4).toFixed(2))),
                 arrows: undefined,
                 color: {
-                    color: edgeIdle,
+                    color: isConceptPair ? (isDark ? 'rgba(239, 144, 53, 0.38)' : 'rgba(35, 36, 40, 0.28)') : edgeIdle,
                     highlight: edgeFocus
                 }
             };
@@ -1267,12 +1480,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 graphBlurTimer = setTimeout(restoreGraphFocus, 120);
             });
 
-            // Click node -> select article without reload overhead
+            // Click node -> inspect connection rationale & select article
             networkInstance.on("click", function (params) {
                 if (params.nodes.length > 0) {
-                    // Node ids are namespaced now: a<articleId> for articles, c:<term> for
-                    // concepts. Only the former opens anything.
                     const nodeId = String(params.nodes[0]);
+                    inspectGraphNode(nodeId);
                     if (nodeId.charAt(0) === 'a') {
                         const articleId = parseInt(nodeId.slice(1), 10);
                         if (!isNaN(articleId)) {
@@ -1280,6 +1492,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             selectArticle(articleId, false, true);
                         }
                     }
+                } else {
+                    hideGraphInspector();
                 }
             });
 

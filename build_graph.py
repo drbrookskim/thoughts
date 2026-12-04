@@ -25,7 +25,7 @@ MIN_DF = 2
 MAX_DF_RATIO = 0.30
 
 SIM_EDGES_PER_ARTICLE = 3
-SIM_THRESHOLD = 0.08
+SIM_THRESHOLD = 0.10
 
 CONCEPT_TERMS_PER_ARTICLE = 6
 CONCEPT_MIN_ARTICLES = 2
@@ -54,6 +54,47 @@ STOPWORDS = {
     '대해', '라고', '있다', '없다', '같다', '된다', '한다', '하다', '되는', '되어',
     '모든', '다시', '가장', '아주', '매우', '역시', '결국', '물론', '만약', '혹은',
     '그런데', '그러면', '오히려', '이렇게', '그렇게', '지금', '이제', '아직',
+    '있습니다', '없습니다', '합니다', '됩니다', '입니다', '것이다', '거다',
+}
+
+DOMAIN_MAP = {
+    '기획론': '기획과 제품',
+    '상품기획': '기획과 제품',
+    'AI와 기술': '기술과 지능',
+    '인간과 심리': '심리와 언어',
+    '사고와 언어': '심리와 언어',
+    '관계와 사회': '사회와 가치',
+    '경제와 가치': '사회와 가치',
+}
+
+# Suffixes that should NOT have trailing '의' stripped (e.g. 자본주의, 정의, 의미)
+PRESERVE_UI = ('주의', '정의', '의미', '회의', '논의', '합의', '동의', '창의', '선의', '악의', '의의')
+
+# Terms that are grammatical/conversational fragments rather than true ontology concepts
+CONCEPT_STOPWORDS = {
+    '거다', '마리', '남들', '귀로', '돈이', '맛을', '밥을', '선이', '신이',
+    '안다고', '쌓이면', '버티', '팔리', '좋고', '표현할', '궁금한',
+    '있습니다', '없습니다', '사안', '입장', '제로', '공동', '무형',
+}
+
+# Canonicalize inflected/variant forms into clean noun concepts
+CONCEPT_SYNONYMS = {
+    '자본주': '자본주의',
+    '수평적인': '수평성',
+    '수평적': '수평성',
+    '수직적인': '수직성',
+    '수직적': '수직성',
+    '무례한': '무례함',
+    '상상': '상상력',
+    '스토리': '스토리텔링',
+    '개인화된': '개인화',
+    '보편적인': '보편성',
+    '현실적인': '현실',
+    '지리적': '지리',
+    '시간적': '시간',
+    '맥락적': '맥락',
+    '도덕적': '도덕',
+    '선한': '선함',
 }
 
 
@@ -68,10 +109,12 @@ def tokenize(text):
         if raw.isascii():
             tokens.append(raw.lower())
             continue
-        for suffix in JOSA:
-            if raw.endswith(suffix) and len(raw) - len(suffix) >= 2:
-                raw = raw[:-len(suffix)]
-                break
+        if not raw.endswith(PRESERVE_UI):
+            for suffix in JOSA:
+                if raw.endswith(suffix) and len(raw) - len(suffix) >= 2:
+                    raw = raw[:-len(suffix)]
+                    break
+        raw = CONCEPT_SYNONYMS.get(raw, raw)
         if len(raw) >= 2 and raw not in STOPWORDS:
             tokens.append(raw)
     return tokens
@@ -124,6 +167,16 @@ def similarity_edges(matrix):
                 break
             key = (i, int(j)) if i < j else (int(j), i)
             edges[key] = max(edges.get(key, 0), weight)
+    # Guarantee no article is completely stranded: if an article has 0 edges above
+    # SIM_THRESHOLD, link it to its single closest neighbour.
+    connected = {a for a, _ in edges} | {b for _, b in edges}
+    for i in range(sim.shape[0]):
+        if i not in connected:
+            best_j = int(np.argmax(sim[i]))
+            best_w = float(sim[i, best_j])
+            if best_w > 0:
+                key = (i, best_j) if i < best_j else (best_j, i)
+                edges[key] = max(edges.get(key, 0), best_w)
     return [(a, b, w) for (a, b), w in edges.items()]
 
 
@@ -141,10 +194,15 @@ def concept_links(matrix, vocab):
 
     holders = {}
     for row in range(shareable.shape[0]):
-        for col in np.argsort(shareable[row], kind='stable')[::-1][:CONCEPT_TERMS_PER_ARTICLE]:
-            if shareable[row, col] <= 0:
+        picked_for_row = 0
+        for col in np.argsort(shareable[row], kind='stable')[::-1]:
+            if shareable[row, col] <= 0 or picked_for_row >= CONCEPT_TERMS_PER_ARTICLE:
                 break
-            holders.setdefault(vocab[col], []).append(row)
+            term = vocab[col]
+            if term in CONCEPT_STOPWORDS:
+                continue
+            holders.setdefault(term, []).append(row)
+            picked_for_row += 1
 
     kept = [(term, rows) for term, rows in holders.items()
             if len(rows) >= CONCEPT_MIN_ARTICLES]
@@ -264,31 +322,51 @@ def build(articles_path=os.path.join(API_DIR, 'articles.json'),
         'label': article['title'],
         'type': 'article',
         'category': article['category'],
+        'domain': DOMAIN_MAP.get(article['category'], '기타'),
+        'date': article.get('date', ''),
+        'size_kb': article.get('size_kb', 0),
     } for article in articles]
 
     # Cosine similarities land around 0.05-0.3 while a concept link is a flat 1.0, so
     # left as-is the concept layer out-pulls the article layer tenfold and drags the
     # whole graph into its centre. Normalise both onto the same scale.
     peak = max((w for _, _, w in sim_edges), default=1.0)
-    edges = [(a, b, w / peak) for a, b, w in sim_edges]
+    edges = [(a, b, w / peak, 'similar') for a, b, w in sim_edges]
 
+    concept_rows = []
     for term, rows in concepts:
         concept_index = len(nodes)
+        cats = sorted({articles[r]['category'] for r in rows if articles[r].get('category')})
+        domains = sorted({DOMAIN_MAP.get(c, '기타') for c in cats})
         nodes.append({
             'id': f'c:{term}',
             'label': term,
             'type': 'concept',
-            'category': articles[rows[0]]['category'],
+            'category': None,
+            'categories': cats,
+            'domains': domains,
         })
+        concept_rows.append((concept_index, set(rows)))
         for row in rows:
-            edges.append((row, concept_index, CONCEPT_EDGE_PULL))
+            edges.append((row, concept_index, CONCEPT_EDGE_PULL, 'has_concept'))
 
-    positions = previous_positions(nodes, edges, out_path)
+    # Concept-to-concept co-occurrence links: concepts shared by >= 2 of the same
+    # articles form a semantic backbone rather than isolated star hubs.
+    for i in range(len(concept_rows)):
+        ci, ri = concept_rows[i]
+        for j in range(i + 1, len(concept_rows)):
+            cj, rj = concept_rows[j]
+            overlap = len(ri & rj)
+            if overlap >= 2:
+                edges.append((ci, cj, min(0.6, 0.25 * overlap), 'related_concept'))
+
+    layout_edges = [(a, b, w) for a, b, w, _ in edges]
+    positions = previous_positions(nodes, layout_edges, out_path)
     if positions is None:
-        positions = solve_positions(len(nodes), edges)
+        positions = solve_positions(len(nodes), layout_edges)
 
     degree = [0] * len(nodes)
-    for a, b, _ in edges:
+    for a, b, _, _ in edges:
         degree[a] += 1
         degree[b] += 1
 
@@ -300,7 +378,8 @@ def build(articles_path=os.path.join(API_DIR, 'articles.json'),
     graph = {
         'nodes': nodes,
         'edges': [{'from': nodes[a]['id'], 'to': nodes[b]['id'],
-                   'weight': round(float(w), 3)} for a, b, w in edges],
+                   'weight': round(float(w), 3), 'relation': rel}
+                  for a, b, w, rel in edges],
     }
     with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(graph, f, ensure_ascii=False)

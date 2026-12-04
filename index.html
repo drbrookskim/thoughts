@@ -15,7 +15,7 @@
     <!-- Marked.js for fast client-side markdown parsing -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="./static/style.css?v=20261204-5">
+    <link rel="stylesheet" href="./static/style.css?v=20261204-7">
     <style>
         .sidebar,
         .viewer-tabs,
@@ -196,6 +196,27 @@
                     <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="관계와 사회"><span class="dot society"></span>관계와 사회</button>
                     <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="경제와 가치"><span class="dot value"></span>경제와 가치</button>
                 </div>
+                <div class="graph-relation-bar" id="graph-relation-bar" aria-label="관계 유형 필터">
+                    <button type="button" class="rel-chip active" data-relation="similar" aria-pressed="true">
+                        <span class="rel-line rel-solid"></span>유사 글
+                    </button>
+                    <button type="button" class="rel-chip active" data-relation="has_concept" aria-pressed="true">
+                        <span class="rel-line rel-dashed"></span>글-개념
+                    </button>
+                    <button type="button" class="rel-chip active" data-relation="related_concept" aria-pressed="true">
+                        <span class="rel-line rel-dotted"></span>개념-개념
+                    </button>
+                </div>
+                <aside class="graph-inspector hidden" id="graph-inspector" aria-label="노드 연결 정보">
+                    <div class="gi-head">
+                        <div class="gi-badges" id="gi-badges"></div>
+                        <button type="button" class="gi-close" id="gi-close" aria-label="닫기">✕</button>
+                    </div>
+                    <h3 class="gi-title" id="gi-title"></h3>
+                    <div class="gi-sub" id="gi-sub"></div>
+                    <div class="gi-body" id="gi-body"></div>
+                    <div class="gi-foot" id="gi-foot"></div>
+                </aside>
             </div>
 
             <!-- Welcome / All Posts Gallery View (Default when reader tab is active) -->
@@ -320,7 +341,7 @@
     </div>
 
     <!-- JavaScript logic -->
-    <script src="./static/app.js?v=20261204-5"></script>
+    <script src="./static/app.js?v=20261204-7"></script>
 
     <!-- 🌌 Constellation Particle Network Background Script -->
     <script>
