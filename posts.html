@@ -131,35 +131,140 @@
       white-space: nowrap;
     }
 
-    .search-box {
-      position: relative; display: flex; align-items: center;
+    /* Command Button (Center Search Bar) */
+    .cmd-slot {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .search-icon {
-      position: absolute; left: 15px; color: var(--muted); font-size: 14px; pointer-events: none;
+    .cmd-btn {
+      --cb-bg: var(--surface);
+      --cb-bg-hover: var(--surface-soft);
+      --cb-text: var(--muted);
+      --cb-strong: var(--ink);
+      --cb-placeholder: var(--muted);
+      --cb-muted: var(--muted);
+      --cb-key: rgba(35, 36, 40, 0.07);
+      --cb-key-on: rgba(35, 36, 40, 0.16);
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 40px;
+      border-radius: 20px;
+      background: var(--cb-bg);
+      color: var(--cb-text);
+      font-size: 14px;
+      font-weight: 500;
+      overflow: hidden;
+      transition: background-color 0.15s ease;
+      transform-origin: center center;
+      will-change: width, transform;
     }
-    .search-input {
+    .cmd-btn:not(.is-open):hover {
+      background: var(--cb-bg-hover);
+    }
+    body.dark .cmd-btn {
+      --cb-bg: #2C2725;
+      --cb-bg-hover: #3F3734;
+      --cb-text: rgba(228, 228, 228, 0.85);
+      --cb-strong: #E4E4E4;
+      --cb-placeholder: rgba(228, 228, 228, 0.38);
+      --cb-muted: rgba(228, 228, 228, 0.52);
+      --cb-key: rgba(228, 228, 228, 0.08);
+      --cb-key-on: rgba(239, 144, 53, 0.28);
+    }
+    .cmd-trigger {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 40px;
+      padding: 0 10px 0 16px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      outline: none;
+      transition: opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1), filter 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .cmd-btn.is-open .cmd-trigger {
+      display: none;
+    }
+    .cmd-keys {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .cb-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      min-width: 20px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--cb-key);
+      font-family: 'Geist Mono', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--cb-muted);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .cb-key[data-on="true"] {
+      background: var(--cb-key-on);
+      color: var(--cb-strong);
+      transition-duration: 75ms;
+    }
+    .cmd-field {
+      display: none;
+      align-items: center;
+      gap: 10px;
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--ink);
-      font-family: inherit; font-size: 13px;
-      padding: 9px 40px 9px 38px;
-      border-radius: 999px; outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      padding: 0 10px 0 14px;
+      opacity: 0;
+      filter: blur(4px);
+      transition: opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1) 0.06s, filter 0.18s cubic-bezier(0.23, 1, 0.32, 1) 0.06s;
     }
-    .search-input::placeholder { color: var(--muted); }
-    .search-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(35, 36, 40, 0.12);
+    .cmd-btn.is-open .cmd-field {
+      display: flex;
     }
-    body.dark .search-input:focus {
-      box-shadow: 0 0 0 3px rgba(239, 144, 53, 0.22);
+    .cmd-btn.is-open.is-shown .cmd-field {
+      opacity: 1;
+      filter: blur(0px);
     }
-    .search-kbd {
-      position: absolute; right: 12px;
-      font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted);
-      background: var(--surface-soft); padding: 2px 7px; border-radius: 6px;
-      pointer-events: none;
+    .cmd-search-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--cb-muted);
+    }
+    .cmd-input {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--cb-strong);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .cmd-input::placeholder {
+      color: var(--cb-placeholder);
+    }
+    .cmd-esc {
+      cursor: pointer;
+      border: 0;
+    }
+    @media (max-width: 860px) {
+      .cmd-slot {
+        grid-column: 1 / -1;
+        order: 3;
+        width: 100%;
+      }
     }
 
     .header-actions {
@@ -900,10 +1005,24 @@
         <span class="brand-title">Dr. Brooks Editions</span>
       </div>
 
-      <div class="search-box">
-        <span class="search-icon">⌕</span>
-        <input id="search-input" class="search-input" type="search" placeholder="사유, 키워드, 제목 검색..." autocomplete="off" />
-        <span class="search-kbd">/</span>
+      <div class="cmd-slot">
+        <div class="cmd-btn" id="command-search">
+          <button type="button" class="cmd-trigger" id="cmd-trigger" aria-expanded="false" aria-label="Search">
+            <span>Search</span>
+            <span class="cmd-keys" aria-hidden="true">
+              <kbd class="cb-key" id="cmd-mod-key">⌘</kbd>
+              <kbd class="cb-key" id="cmd-letter-key">K</kbd>
+            </span>
+          </button>
+          <div class="cmd-field" id="cmd-field">
+            <svg viewBox="0 0 24 24" class="cmd-search-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input id="search-input" class="cmd-input" type="search" placeholder="사유, 키워드, 제목 검색..." aria-label="사유, 키워드, 제목 검색..." autocomplete="off" />
+            <button type="button" class="cb-key cmd-esc" id="cmd-esc-btn" aria-label="Close search">Esc</button>
+          </div>
+        </div>
       </div>
 
       <div class="header-actions">
@@ -1101,52 +1220,158 @@
       return articles.filter((a) => a.category === key).length;
     }
 
+    // Command Button (mod+k / slash search pill with spring press & open)
     const searchInput = document.getElementById('search-input');
-    searchInput.addEventListener('input', (e) => {
-      query = e.target.value.trim().toLowerCase();
-      async function initGallery() {
-      try {
-        const [artRes, graphRes] = await Promise.all([
-          fetch('./api/articles.json'),
-          fetch('./api/graph.json').catch(() => null),
-        ]);
-        if (artRes.ok) {
-          articles = await artRes.json();
-          articleMap = new Map(articles.map((a) => [a.id, a]));
+    (() => {
+      const root = document.getElementById('command-search');
+      const trigger = document.getElementById('cmd-trigger');
+      const modKeyEl = document.getElementById('cmd-mod-key');
+      const letterKeyEl = document.getElementById('cmd-letter-key');
+      const escBtn = document.getElementById('cmd-esc-btn');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isMac = /mac|iphone|ipad|ipod/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
+      modKeyEl.textContent = isMac ? '⌘' : 'Ctrl';
+      trigger.setAttribute('aria-keyshortcuts', (isMac ? 'Meta' : 'Control') + '+K');
+
+      const S = (x, k, c, m = 1) => ({ x, v: 0, t: x, k, c: reduceMotion ? 2 * Math.sqrt(k * m) : c, m });
+      const step = (s, dt) => {
+        const a = (-s.k * (s.x - s.t) - s.c * s.v) / s.m;
+        s.v += a * dt;
+        s.x += s.v * dt;
+      };
+      const isSettled = (s) => Math.abs(s.x - s.t) < 0.01 && Math.abs(s.v) < 0.01;
+
+      const closedWidth = () => Math.max(120, Math.ceil(trigger.getBoundingClientRect().width) || 136);
+      const openWidth = () => Math.min(380, Math.max(260, window.innerWidth - 48));
+
+      const W = S(closedWidth(), 300, 28); // openSpring(bounce=30): stiffness 300, damping 28
+      const Scale = S(1, 520, 34, 0.6);     // PRESS: stiffness 520, damping 34, mass 0.6
+      root.style.width = W.x + 'px';
+
+      let open = false;
+      let rafId = null;
+      let last = performance.now();
+
+      function wake() {
+        if (!rafId) {
+          last = performance.now();
+          rafId = requestAnimationFrame(loop);
         }
-        if (graphRes && graphRes.ok) {
-          const g = await graphRes.json();
-          const degMap = new Map();
-          (g.nodes || []).forEach((n) => {
-            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
-          });
-          articles.forEach((a) => {
-            a.connections = degMap.get(a.id) || a.connections || 1;
-          });
-          (g.edges || []).forEach((e) => {
-            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
-            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
-            if (f && t && f !== t) {
-              if (!neighborMap.has(f)) neighborMap.set(f, []);
-              if (!neighborMap.has(t)) neighborMap.set(t, []);
-              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
-              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
-            }
-          });
+      }
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 1 / 30);
+        last = now;
+        const sub = 4;
+        for (let k = 0; k < sub; k++) {
+          step(W, dt / sub);
+          step(Scale, dt / sub);
         }
-      } catch (err) {
-        console.error('Failed to load gallery data:', err);
+        root.style.width = W.x.toFixed(2) + 'px';
+        root.style.transform = `scale(${Scale.x.toFixed(4)})`;
+        if (!isSettled(W) || !isSettled(Scale)) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
       }
-      renderAll();
-    }
-    initGallery();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== searchInput) {
-        e.preventDefault();
-        searchInput.focus();
+
+      function press(down) {
+        Scale.t = down && !reduceMotion ? 0.97 : 1;
+        wake();
       }
-    });
+
+      function openSearch(focusNow) {
+        if (open) return;
+        const cw = closedWidth();
+        if (Math.abs(W.x - cw) > 2) W.x = cw;
+        open = true;
+        trigger.setAttribute('aria-expanded', 'true');
+        root.classList.add('is-open');
+        requestAnimationFrame(() => root.classList.add('is-shown'));
+        W.t = openWidth();
+        Scale.t = 1;
+        wake();
+        if (focusNow) {
+          requestAnimationFrame(() => searchInput.focus({ preventScroll: true }));
+        }
+      }
+
+      function closeSearch(clearQuery = true) {
+        if (!open) return;
+        open = false;
+        trigger.setAttribute('aria-expanded', 'false');
+        root.classList.remove('is-shown', 'is-open');
+        if (clearQuery && (searchInput.value || query)) {
+          searchInput.value = '';
+          query = '';
+          renderAll();
+        }
+        searchInput.blur();
+        W.t = closedWidth();
+        wake();
+      }
+
+      trigger.addEventListener('pointerdown', () => !open && press(true));
+      trigger.addEventListener('pointerup', () => press(false));
+      trigger.addEventListener('pointerleave', () => press(false));
+      trigger.addEventListener('click', () => openSearch(true));
+      escBtn.addEventListener('click', () => closeSearch(true));
+
+      searchInput.addEventListener('input', (e) => {
+        query = e.target.value.trim().toLowerCase();
+        renderAll();
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeSearch(true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          query = searchInput.value.trim().toLowerCase();
+          renderAll();
+        }
+      });
+      searchInput.addEventListener('blur', () => {
+        if (!searchInput.value.trim()) closeSearch(false);
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (open && !root.contains(e.target)) closeSearch(!searchInput.value.trim());
+      });
+
+      const isTyping = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      window.addEventListener('keydown', (e) => {
+        if (open) return;
+        const modDown = isMac ? e.metaKey : e.ctrlKey;
+        const kDown = e.key.toLowerCase() === 'k' || e.code === 'KeyK';
+        modKeyEl.dataset.on = modDown ? 'true' : '';
+        letterKeyEl.dataset.on = kDown ? 'true' : '';
+        if (modDown || kDown) press(true);
+        if (!e.repeat && modDown && kDown) {
+          e.preventDefault();
+          openSearch(true);
+        } else if (e.key === '/' && !isTyping(e.target)) {
+          e.preventDefault();
+          openSearch(true);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        const modDown = isMac ? e.metaKey : e.ctrlKey;
+        const kDown = (e.key.toLowerCase() === 'k' || e.code === 'KeyK') && false;
+        modKeyEl.dataset.on = modDown ? 'true' : '';
+        letterKeyEl.dataset.on = kDown ? 'true' : '';
+        press(modDown);
+      });
+      window.addEventListener('blur', () => {
+        modKeyEl.dataset.on = '';
+        letterKeyEl.dataset.on = '';
+        press(false);
+      });
+      window.addEventListener('resize', () => {
+        W.t = open ? openWidth() : closedWidth();
+        wake();
+      });
+    })();
     // Dynamic Menu (Spring-animated Sort Dropdown)
     const setSortMenuValue = (() => {
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

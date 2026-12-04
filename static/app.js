@@ -1465,6 +1465,83 @@ document.addEventListener('DOMContentLoaded', () => {
         document.addEventListener('pointercancel', endLegendDrag);
     }
 
+    // Tab Pill spring physics for .graph-legend
+    const legendPill = document.getElementById('legend-pill');
+    const legendTabs = [...document.querySelectorAll('.legend-item')];
+    const tabPillEngine = (() => {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c: reduceMotion ? 2 * Math.sqrt(k) : c });
+        const tune = (s, k, c) => { s.k = k; s.c = reduceMotion ? 2 * Math.sqrt(k) : c; };
+        const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+        const A = S(0), B = S(0);
+        let cur = -1;
+        let rafId = null;
+        let last = performance.now();
+
+        function isSettled(s) {
+            return Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05;
+        }
+        function render() {
+            if (!legendPill) return;
+            legendPill.style.transform = `translateX(${A.x.toFixed(2)}px)`;
+            legendPill.style.width = Math.max(0, B.x - A.x).toFixed(2) + 'px';
+        }
+        function loop(now) {
+            const dt = Math.min((now - last) / 1000, 1 / 30);
+            last = now;
+            const sub = 4;
+            for (let k = 0; k < sub; k++) {
+                step(A, dt / sub);
+                step(B, dt / sub);
+            }
+            render();
+            if (!isSettled(A) || !isSettled(B)) {
+                rafId = requestAnimationFrame(loop);
+            } else {
+                rafId = null;
+            }
+        }
+        function wake() {
+            if (!rafId) {
+                last = performance.now();
+                rafId = requestAnimationFrame(loop);
+            }
+        }
+        return {
+            pick(i) {
+                if (!legendPill) return;
+                if (i < 0 || i >= legendTabs.length) {
+                    cur = -1;
+                    legendPill.classList.remove('visible');
+                    return;
+                }
+                const el = legendTabs[i];
+                const snap = cur === -1;
+                const dir = i > cur ? 1 : -1;
+                cur = i;
+                A.t = el.offsetLeft;
+                B.t = el.offsetLeft + el.offsetWidth;
+                if (dir > 0) {
+                    tune(B, 620, 40);
+                    tune(A, 170, 19);
+                } else {
+                    tune(A, 620, 40);
+                    tune(B, 170, 19);
+                }
+                if (snap) {
+                    A.x = A.t;
+                    B.x = B.t;
+                    A.v = 0;
+                    B.v = 0;
+                    render();
+                } else {
+                    wake();
+                }
+                legendPill.classList.add('visible');
+            }
+        };
+    })();
+
     const legendItems = document.querySelectorAll('.legend-item');
     legendItems.forEach(item => {
         item.addEventListener('click', (e) => {
@@ -1487,19 +1564,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateLegendUI() {
         const items = document.querySelectorAll('.legend-item');
-        items.forEach(item => {
+        let activeIdx = -1;
+        items.forEach((item, idx) => {
             const category = item.getAttribute('data-category');
             if (activeCategoryFilter === null) {
                 item.classList.remove('active');
                 item.classList.remove('inactive');
+                item.setAttribute('aria-selected', 'false');
             } else if (category === activeCategoryFilter) {
                 item.classList.add('active');
                 item.classList.remove('inactive');
+                item.setAttribute('aria-selected', 'true');
+                activeIdx = idx;
             } else {
                 item.classList.remove('active');
                 item.classList.add('inactive');
+                item.setAttribute('aria-selected', 'false');
             }
         });
+        tabPillEngine.pick(activeIdx);
     }
 
     // Initial theme load

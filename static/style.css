@@ -833,64 +833,73 @@ html, body {
 
 .graph-legend {
     position: absolute;
-    top: 16px;
+    top: 13px;
     left: 50%;
     transform: translateX(-50%);
-    /* Sized to its contents so the seven categories stay on one line. No max-width
-       cap — capping the pill is what forced the wrap in the first place. */
     max-width: none;
-    background: var(--bg-base);
+    background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-pill);
-    padding: 8px 14px;
+    padding: 4px;
     display: flex;
     align-items: center;
-    /* Tight enough that all seven still fit the pane beside a 380px sidebar on a
-       1100px window, which is where the single row would otherwise spill over. */
-    gap: 8px;
+    gap: 2px;
     flex-wrap: nowrap;
     justify-content: center;
     z-index: 5;
     cursor: move;
-    /* The pill is dragged with pointer events; without this a touch drag scrolls the
-       page instead, and a mouse drag selects the category labels as text. */
     touch-action: none;
     user-select: none;
 }
 
+.legend-pill {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, width, opacity;
+    transition: opacity 0.18s ease;
+}
+
+.legend-pill.visible {
+    opacity: 1;
+}
+
 .legend-item {
+    position: relative;
+    z-index: 1;
     font-family: var(--font-mono);
     font-size: 11px;
-    letter-spacing: 1.0px;
+    letter-spacing: 0.8px;
     text-transform: uppercase;
-    color: var(--text-primary);
+    color: var(--text-secondary);
     display: inline-flex;
     align-items: center;
     gap: 6px;
     cursor: pointer;
-    padding: 4px 10px;
+    padding: 6px 12px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border-hairline);
-    transition: var(--transition-smooth);
-    /* Keep each chip at its natural width on the single row — flex would otherwise
-       squeeze them and break the labels across lines. */
+    border: 0;
+    background: transparent;
+    transition: color 0.25s ease, opacity 0.25s ease;
     flex-shrink: 0;
     white-space: nowrap;
 }
 
 .legend-item:hover {
-    border-color: var(--border-pill);
-    background: var(--bg-surface-hover);
+    color: var(--text-primary);
 }
 
 .legend-item.active {
-    background: var(--text-primary);
     color: var(--color-on-primary);
-    border-color: var(--text-primary);
 }
 
 .legend-item.inactive {
-    opacity: 0.3;
+    opacity: 0.4;
 }
 
 .dot {

@@ -15,7 +15,7 @@
     <!-- Marked.js for fast client-side markdown parsing -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="./static/style.css?v=20261204-2">
+    <link rel="stylesheet" href="./static/style.css?v=20261204-5">
     <style>
         .sidebar,
         .viewer-tabs,
@@ -186,20 +186,21 @@
                     </button>
                 </div>
                 <div id="graph-canvas"></div>
-                <div class="graph-legend">
-                    <span class="legend-item" data-category="기획론"><span class="dot planning-theory"></span>기획론</span>
-                    <span class="legend-item" data-category="상품기획"><span class="dot product-planning"></span>상품기획</span>
-                    <span class="legend-item" data-category="AI와 기술"><span class="dot ai-tech"></span>AI와 기술</span>
-                    <span class="legend-item" data-category="인간과 심리"><span class="dot psychology"></span>인간과 심리</span>
-                    <span class="legend-item" data-category="사고와 언어"><span class="dot language"></span>사고와 언어</span>
-                    <span class="legend-item" data-category="관계와 사회"><span class="dot society"></span>관계와 사회</span>
-                    <span class="legend-item" data-category="경제와 가치"><span class="dot value"></span>경제와 가치</span>
+                <div class="graph-legend" role="tablist" aria-label="카테고리 필터">
+                    <span class="legend-pill" id="legend-pill"></span>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="기획론"><span class="dot planning-theory"></span>기획론</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="상품기획"><span class="dot product-planning"></span>상품기획</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="AI와 기술"><span class="dot ai-tech"></span>AI와 기술</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="인간과 심리"><span class="dot psychology"></span>인간과 심리</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="사고와 언어"><span class="dot language"></span>사고와 언어</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="관계와 사회"><span class="dot society"></span>관계와 사회</button>
+                    <button type="button" class="legend-item" role="tab" aria-selected="false" data-category="경제와 가치"><span class="dot value"></span>경제와 가치</button>
                 </div>
             </div>
 
             <!-- Welcome / All Posts Gallery View (Default when reader tab is active) -->
             <div class="welcome-view" id="welcome-view" style="padding: 0; align-items: stretch; justify-content: stretch;">
-                <iframe id="posts-gallery-frame" src="./posts.html?embed=1&v=20261204-3" title="All Posts 글보기" style="width: 100%; height: 100%; border: none; display: block; flex: 1;"></iframe>
+                <iframe id="posts-gallery-frame" src="./posts.html?embed=1&v=20261204-4" title="All Posts 글보기" style="width: 100%; height: 100%; border: none; display: block; flex: 1;"></iframe>
             </div>
 
             <!-- Active Article View -->
@@ -319,7 +320,7 @@
     </div>
 
     <!-- JavaScript logic -->
-    <script src="./static/app.js?v=20261204-2"></script>
+    <script src="./static/app.js?v=20261204-5"></script>
 
     <!-- 🌌 Constellation Particle Network Background Script -->
     <script>
