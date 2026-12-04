@@ -6,41 +6,41 @@
 @import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;600&family=Waldenburg:wght@300;400;500&display=swap');
 
 :root {
-    /* 🎨 Default Light Mode (ElevenLabs Editorial Canvas) */
-    --color-primary: #292524;
+    /* 🎨 Default Light Mode: #E3EEF2, #232428, #959FA1, #CDE3E7, #FFFFFF */
+    --color-primary: #232428;
     --color-on-primary: #ffffff;
-    --color-ink: #0c0a09;
-    --color-body: #4e4e4e;
-    --color-body-mid: #777169;
-    --color-mute: #777169;
-    --color-hairline: #e7e5e4;
+    --color-ink: #232428;
+    --color-body: #3c4145;
+    --color-body-mid: #5b6567;
+    --color-mute: #959fa1;
+    --color-hairline: #cde3e7;
     
-    --color-canvas: #f5f5f5;
-    --color-canvas-soft: #fafafa;
+    --color-canvas: #e3eef2;
+    --color-canvas-soft: #eff6f8;
     --color-canvas-card: #ffffff;
-    --color-canvas-mid: #f0efed;
+    --color-canvas-mid: #cde3e7;
 
-    /* Atmospheric Gradient Orbs (ElevenLabs Signature) */
-    --gradient-mint: #a7e5d3;
-    --gradient-peach: #f4c5a8;
-    --gradient-lavender: #c8b8e0;
-    --gradient-sky: #a8c8e8;
-    --gradient-rose: #e8b8c4;
+    /* Atmospheric Gradient Orbs */
+    --gradient-mint: #cde3e7;
+    --gradient-peach: #e3eef2;
+    --gradient-lavender: #cde3e7;
+    --gradient-sky: #959fa1;
+    --gradient-rose: #e3eef2;
 
     /* 📐 Functional Tokens - Light */
-    --bg-base: #f5f5f5;
+    --bg-base: #e3eef2;
     --bg-surface: #ffffff;
-    --bg-surface-hover: #f0efed;
+    --bg-surface-hover: #cde3e7;
     --bg-input: #ffffff;
 
-    --border-hairline: #e7e5e4;
-    --border-pill: #d6d3d1;
-    --border-pill-hover: #292524;
+    --border-hairline: #cde3e7;
+    --border-pill: #959fa1;
+    --border-pill-hover: #232428;
 
-    --text-primary: #0c0a09;
-    --text-body: #4e4e4e;
-    --text-secondary: #777169;
-    --text-tertiary: #a8a29e;
+    --text-primary: #232428;
+    --text-body: #3c4145;
+    --text-secondary: #5b6567;
+    --text-tertiary: #959fa1;
     --text-inverse: #ffffff;
 
     /* ⭕ Shapes & Radii (ElevenLabs Pill + Rounded Card) */
@@ -57,35 +57,35 @@
     --transition-smooth: all 0.2s ease-in-out;
 }
 
-/* 🌙 Dark Mode (xAI Frontier Canvas) */
+/* 🌙 Dark Mode: #E4E4E4, #3F3734, #EF9035, #37322F, #111111 */
 body.theme-dark, :root.theme-dark {
-    --color-primary: #ffffff;
-    --color-on-primary: #0a0a0a;
-    --color-ink: #ffffff;
-    --color-body: #dadbdf;
-    --color-body-mid: #7d8187;
-    --color-mute: #7d8187;
-    --color-hairline: #212327;
+    --color-primary: #ef9035;
+    --color-on-primary: #111111;
+    --color-ink: #e4e4e4;
+    --color-body: #d4d1cf;
+    --color-body-mid: #a9a29e;
+    --color-mute: #a9a29e;
+    --color-hairline: #37322f;
     
-    --color-canvas: #0a0a0a;
-    --color-canvas-soft: #1a1c20;
-    --color-canvas-card: #191919;
-    --color-canvas-mid: #363a3f;
+    --color-canvas: #111111;
+    --color-canvas-soft: #37322f;
+    --color-canvas-card: #3f3734;
+    --color-canvas-mid: #3f3734;
 
-    --bg-base: #0a0a0a;
-    --bg-surface: #191919;
-    --bg-surface-hover: #1a1c20;
-    --bg-input: #1a1c20;
+    --bg-base: #111111;
+    --bg-surface: #3f3734;
+    --bg-surface-hover: #37322f;
+    --bg-input: #37322f;
 
-    --border-hairline: #212327;
-    --border-pill: rgba(255, 255, 255, 0.25);
-    --border-pill-hover: rgba(255, 255, 255, 0.75);
+    --border-hairline: #37322f;
+    --border-pill: rgba(228, 228, 228, 0.22);
+    --border-pill-hover: #ef9035;
 
-    --text-primary: #ffffff;
-    --text-body: #dadbdf;
-    --text-secondary: #7d8187;
-    --text-tertiary: #7d8187;
-    --text-inverse: #0a0a0a;
+    --text-primary: #e4e4e4;
+    --text-body: #d4d1cf;
+    --text-secondary: #a9a29e;
+    --text-tertiary: #a9a29e;
+    --text-inverse: #111111;
 }
 
 /* Base Resets */

@@ -898,22 +898,22 @@
     }
 
     const editionThemesLight = {
-      '기획론': { bg: 'linear-gradient(145deg, #1E4551 0%, #122B33 100%)', text: '#FFFFFF', accent: '#E6BC60' },
-      '상품기획': { bg: 'linear-gradient(145deg, #1E4551 0%, #000000 100%)', text: '#EBE5E6', accent: '#D1C3F6' },
-      'AI와 기술': { bg: 'linear-gradient(145deg, #D1C3F6 0%, #B7A4EC 100%)', text: '#000000', accent: '#1E4551' },
-      '사고와 언어': { bg: 'linear-gradient(145deg, #E6BC60 0%, #D4A43F 100%)', text: '#000000', accent: '#1E4551' },
-      '인간과 심리': { bg: 'linear-gradient(145deg, #27373D 0%, #1E4551 100%)', text: '#FFFFFF', accent: '#E6BC60' },
-      '관계와 사회': { bg: 'linear-gradient(145deg, #000000 0%, #222629 100%)', text: '#EBE5E6', accent: '#D1C3F6' },
-      '경제와 가치': { bg: 'linear-gradient(145deg, #EBE5E6 0%, #D7CFD1 100%)', text: '#000000', accent: '#1E4551' },
+      '기획론': { bg: 'linear-gradient(145deg, #232428 0%, #16171A 100%)', text: '#FFFFFF', accent: '#CDE3E7' },
+      '상품기획': { bg: 'linear-gradient(145deg, #2E3236 0%, #232428 100%)', text: '#E3EEF2', accent: '#959FA1' },
+      'AI와 기술': { bg: 'linear-gradient(145deg, #CDE3E7 0%, #B4D3D9 100%)', text: '#232428', accent: '#232428' },
+      '사고와 언어': { bg: 'linear-gradient(145deg, #E3EEF2 0%, #CDE3E7 100%)', text: '#232428', accent: '#959FA1' },
+      '인간과 심리': { bg: 'linear-gradient(145deg, #959FA1 0%, #768183 100%)', text: '#FFFFFF', accent: '#E3EEF2' },
+      '관계와 사회': { bg: 'linear-gradient(145deg, #232428 0%, #3A4044 100%)', text: '#FFFFFF', accent: '#CDE3E7' },
+      '경제와 가치': { bg: 'linear-gradient(145deg, #FFFFFF 0%, #E3EEF2 100%)', text: '#232428', accent: '#959FA1' },
     };
     const editionThemesDark = {
-      '기획론': { bg: 'linear-gradient(145deg, #3F3E41 0%, #262528 100%)', text: '#FFFFFF', accent: '#F6EF52' },
-      '상품기획': { bg: 'linear-gradient(145deg, #2B2A2D 0%, #1F1F23 100%)', text: '#FFFFFF', accent: '#A6AC8F' },
-      'AI와 기술': { bg: 'linear-gradient(145deg, #F6EF52 0%, #DDD53B 100%)', text: '#1F1F23', accent: '#1F1F23' },
-      '사고와 언어': { bg: 'linear-gradient(145deg, #A6AC8F 0%, #868D6E 100%)', text: '#1F1F23', accent: '#1F1F23' },
-      '인간과 심리': { bg: 'linear-gradient(145deg, #3F3E41 0%, #1F1F23 100%)', text: '#F6EF52', accent: '#A6AC8F' },
-      '관계와 사회': { bg: 'linear-gradient(145deg, #32332F 0%, #1F1F23 100%)', text: '#FFFFFF', accent: '#F6EF52' },
-      '경제와 가치': { bg: 'linear-gradient(145deg, #4A494D 0%, #313034 100%)', text: '#FFFFFF', accent: '#A6AC8F' },
+      '기획론': { bg: 'linear-gradient(145deg, #3F3734 0%, #26211F 100%)', text: '#E4E4E4', accent: '#EF9035' },
+      '상품기획': { bg: 'linear-gradient(145deg, #37322F 0%, #111111 100%)', text: '#E4E4E4', accent: '#EF9035' },
+      'AI와 기술': { bg: 'linear-gradient(145deg, #EF9035 0%, #D47820 100%)', text: '#111111', accent: '#111111' },
+      '사고와 언어': { bg: 'linear-gradient(145deg, #4B423E 0%, #37322F 100%)', text: '#E4E4E4', accent: '#EF9035' },
+      '인간과 심리': { bg: 'linear-gradient(145deg, #3F3734 0%, #111111 100%)', text: '#EF9035', accent: '#E4E4E4' },
+      '관계와 사회': { bg: 'linear-gradient(145deg, #292421 0%, #111111 100%)', text: '#E4E4E4', accent: '#EF9035' },
+      '경제와 가치': { bg: 'linear-gradient(145deg, #E4E4E4 0%, #C8C4C1 100%)', text: '#111111', accent: '#3F3734' },
     };
     function getEditionTheme(cat) {
       const dark = document.body.classList.contains('dark');
@@ -943,17 +943,17 @@
           key: 'All',
           label: '전체 보기',
           tag: 'ALL',
-          bg: dark ? 'linear-gradient(145deg, #3F3E41 0%, #1F1F23 100%)' : 'linear-gradient(145deg, #000000 0%, #1E4551 100%)',
-          text: '#FFFFFF',
-          accent: dark ? '#F6EF52' : '#E6BC60',
+          bg: dark ? 'linear-gradient(145deg, #3F3734 0%, #111111 100%)' : 'linear-gradient(145deg, #232428 0%, #3A4044 100%)',
+          text: dark ? '#E4E4E4' : '#FFFFFF',
+          accent: dark ? '#EF9035' : '#CDE3E7',
         },
         {
           key: 'Popular',
           label: '인기·핵심 사유',
           tag: '🔥 POPULAR',
-          bg: dark ? 'linear-gradient(145deg, #F6EF52 0%, #D9D136 100%)' : 'linear-gradient(145deg, #E6BC60 0%, #D29E38 100%)',
-          text: '#000000',
-          accent: '#1E4551',
+          bg: dark ? 'linear-gradient(145deg, #EF9035 0%, #D97B22 100%)' : 'linear-gradient(145deg, #CDE3E7 0%, #959FA1 100%)',
+          text: dark ? '#111111' : '#232428',
+          accent: dark ? '#111111' : '#232428',
         },
         ...Object.keys(categories).map((name) => {
           const t = getEditionTheme(name);
