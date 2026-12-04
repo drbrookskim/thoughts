@@ -208,11 +208,125 @@
     .cat-pill.active { background: var(--ink); color: var(--bg); border-color: transparent; font-weight: 600; }
     .cat-dot { width: 7px; height: 7px; border-radius: 50%; }
 
-    .sort-select {
+    /* Dynamic Menu (Sort Dropdown) */
+    .sort-menu-slot {
+      position: relative;
+      width: 142px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+    .dynamic-menu {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 142px;
+      height: 36px;
+      border-radius: 18px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: var(--surface); color: var(--ink);
-      font-family: inherit; font-size: 12px; font-weight: 500;
-      padding: 7px 12px; border-radius: 10px; cursor: pointer; outline: none;
+      overflow: hidden;
+      z-index: 60;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.2s ease, box-shadow 0.25s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .dynamic-menu:hover,
+    .dynamic-menu.is-open {
+      border-color: var(--border-strong);
+    }
+    .dynamic-menu.is-open {
+      box-shadow: var(--card-shadow);
+    }
+    .dyn-head {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 11px 0 14px;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .dyn-brand {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dyn-tog {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .dyn-tog i {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      height: 1.8px;
+      border-radius: 2px;
+      background: currentColor;
+      top: 8px;
+      will-change: transform;
+    }
+    .dyn-links {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 36px;
+      list-style: none;
+      padding: 4px 6px 8px;
+    }
+    .dyn-links li {
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+    .dyn-option {
+      width: 100%;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.16s ease;
+    }
+    .dyn-option:hover,
+    .dyn-option.active {
+      background: var(--surface-soft);
+    }
+    .dyn-chip {
+      font-family: 'Geist Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      white-space: nowrap;
+    }
+    .dyn-option.active .dyn-chip {
+      color: var(--ink);
+      background: var(--surface);
     }
 
     @media (max-width: 860px) {
@@ -794,11 +908,19 @@
 
       <div class="header-actions">
         <span class="count-badge" id="total-badge">182 Editions</span>
-        <select class="sort-select" id="sort-select" aria-label="Sort posts">
-          <option value="latest">최신순 (Latest)</option>
-          <option value="popular">인기·연결순 (Popular)</option>
-          <option value="depth">긴 글순 (Deep Read)</option>
-        </select>
+        <div class="sort-menu-slot">
+          <div class="dynamic-menu" id="sort-dynamic-menu">
+            <button type="button" class="dyn-head" id="sort-dyn-head" aria-expanded="false" aria-controls="sort-dyn-links" aria-label="Sort posts">
+              <span class="dyn-brand" id="sort-dyn-label">최신순</span>
+              <span class="dyn-tog"><i id="sort-b1"></i><i id="sort-b2"></i></span>
+            </button>
+            <ul class="dyn-links" id="sort-dyn-links" role="menu">
+              <li role="none"><button type="button" class="dyn-option active" role="menuitemradio" aria-checked="true" data-value="latest" data-label="최신순"><span>최신순</span><span class="dyn-chip">Latest</span></button></li>
+              <li role="none"><button type="button" class="dyn-option" role="menuitemradio" aria-checked="false" data-value="popular" data-label="인기·연결순"><span>인기·연결순</span><span class="dyn-chip">Popular</span></button></li>
+              <li role="none"><button type="button" class="dyn-option" role="menuitemradio" aria-checked="false" data-value="depth" data-label="긴 글순"><span>긴 글순</span><span class="dyn-chip">Deep Read</span></button></li>
+            </ul>
+          </div>
+        </div>
         <button class="theme-btn" id="theme-toggle" title="테마 전환" aria-label="테마 전환">🌙</button>
         <button class="icon-btn" id="graph-view-btn" title="지식 그래프" aria-label="지식 그래프">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1025,45 +1147,134 @@
         searchInput.focus();
       }
     });
-    document.getElementById('sort-select').addEventListener('change', (e) => {
-      sortMode = e.target.value;
-      async function initGallery() {
-      try {
-        const [artRes, graphRes] = await Promise.all([
-          fetch('./api/articles.json'),
-          fetch('./api/graph.json').catch(() => null),
-        ]);
-        if (artRes.ok) {
-          articles = await artRes.json();
-          articleMap = new Map(articles.map((a) => [a.id, a]));
-        }
-        if (graphRes && graphRes.ok) {
-          const g = await graphRes.json();
-          const degMap = new Map();
-          (g.nodes || []).forEach((n) => {
-            if (n.articleId) degMap.set(n.articleId, n.degree || 1);
-          });
-          articles.forEach((a) => {
-            a.connections = degMap.get(a.id) || a.connections || 1;
-          });
-          (g.edges || []).forEach((e) => {
-            const f = String(e.from || '').startsWith('a') ? Number(e.from.slice(1)) : null;
-            const t = String(e.to || '').startsWith('a') ? Number(e.to.slice(1)) : null;
-            if (f && t && f !== t) {
-              if (!neighborMap.has(f)) neighborMap.set(f, []);
-              if (!neighborMap.has(t)) neighborMap.set(t, []);
-              if (!neighborMap.get(f).includes(t)) neighborMap.get(f).push(t);
-              if (!neighborMap.get(t).includes(f)) neighborMap.get(t).push(f);
-            }
-          });
-        }
-      } catch (err) {
-        console.error('Failed to load gallery data:', err);
+    // Dynamic Menu (Spring-animated Sort Dropdown)
+    const setSortMenuValue = (() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c: reduceMotion ? 2 * Math.sqrt(k) : c });
+      const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const timers = [];
+      const after = (sec, fn) => { const t = { t: sec, fn }; timers.push(t); return t; };
+
+      const menu = document.getElementById('sort-dynamic-menu');
+      const head = document.getElementById('sort-dyn-head');
+      const labelEl = document.getElementById('sort-dyn-label');
+      const b1 = document.getElementById('sort-b1');
+      const b2 = document.getElementById('sort-b2');
+      const items = [...document.querySelectorAll('#sort-dyn-links li')].map((el) => ({
+        el,
+        btn: el.querySelector('.dyn-option'),
+        s: S(0, 260, 22),
+      }));
+
+      const CLOSED_W = 142;
+      const OPEN_W = 228;
+      const CLOSED_H = 36;
+      const OPEN_H = 36 + 4 + items.length * 40 + 8;
+
+      const W = S(CLOSED_W, 320, 26);
+      const H = S(CLOSED_H, 240, 22);
+      const X = S(0, 380, 24);
+      let open = false;
+      let rafId = null;
+      let last = performance.now();
+
+      function isSettled(s) {
+        return Math.abs(s.x - s.t) < 0.02 && Math.abs(s.v) < 0.02;
       }
-      renderAll();
-    }
-    initGallery();
-    });
+
+      function renderMenu() {
+        menu.style.width = W.x.toFixed(2) + 'px';
+        menu.style.height = H.x.toFixed(2) + 'px';
+        menu.style.borderRadius = (18 - 2 * clamp(X.x, 0, 1)).toFixed(2) + 'px';
+        const x = clamp(X.x, -0.1, 1.1);
+        b1.style.transform = `translateY(${(-3 * (1 - x)).toFixed(2)}px) rotate(${(45 * x).toFixed(2)}deg)`;
+        b2.style.transform = `translateY(${(3 * (1 - x)).toFixed(2)}px) rotate(${(-45 * x).toFixed(2)}deg)`;
+        items.forEach((l) => {
+          l.el.style.opacity = clamp(l.s.x, 0, 1).toFixed(3);
+          l.el.style.transform = `translateY(${((1 - l.s.x) * 14).toFixed(2)}px)`;
+        });
+      }
+
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 1 / 30);
+        last = now;
+        for (let i = timers.length - 1; i >= 0; i--) {
+          if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+        }
+        const sub = 4;
+        for (let k = 0; k < sub; k++) {
+          [W, H, X].forEach((s) => step(s, dt / sub));
+          items.forEach((l) => step(l.s, dt / sub));
+        }
+        renderMenu();
+        const done = timers.length === 0 && [W, H, X, ...items.map((l) => l.s)].every(isSettled);
+        if (!done) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function wake() {
+        if (!rafId) {
+          last = performance.now();
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function setOpen(next) {
+        open = next;
+        timers.length = 0;
+        head.setAttribute('aria-expanded', String(open));
+        menu.classList.toggle('is-open', open);
+        W.t = open ? OPEN_W : CLOSED_W;
+        H.t = open ? OPEN_H : CLOSED_H;
+        X.t = open ? 1 : 0;
+        items.forEach((l, i) => {
+          after(open ? 0.06 + i * 0.045 : (items.length - 1 - i) * 0.025, () => {
+            l.s.t = open ? 1 : 0;
+          });
+        });
+        wake();
+      }
+
+      function selectValue(val) {
+        const target = items.find((l) => l.btn.dataset.value === val);
+        if (!target) return;
+        items.forEach((l) => {
+          const active = l === target;
+          l.btn.classList.toggle('active', active);
+          l.btn.setAttribute('aria-checked', String(active));
+        });
+        labelEl.textContent = target.btn.dataset.label || target.btn.textContent;
+      }
+
+      head.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!open);
+      });
+
+      items.forEach((l) => {
+        l.btn.addEventListener('click', () => {
+          const val = l.btn.dataset.value;
+          sortMode = val;
+          selectValue(val);
+          setOpen(false);
+          renderAll();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (open && !menu.contains(e.target)) setOpen(false);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && open) setOpen(false);
+      });
+
+      renderMenu();
+      return selectValue;
+    })();
 
     function getFilteredList() {
       let list = articles.slice();
@@ -1488,7 +1699,7 @@
               activeCat = item.key;
               if (item.key === 'Popular') {
                 sortMode = 'popular';
-                document.getElementById('sort-select').value = 'popular';
+                if (typeof setSortMenuValue === 'function') setSortMenuValue('popular');
               }
               renderAll();
               railController?.goToPhysical(physIndex);
