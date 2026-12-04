@@ -1365,22 +1365,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const t = reduceMotion ? 0 : now * 0.00075;
                 if (waterDrag) {
                     if (waterDrag.releasing) {
-                        const decay = Math.exp(-3.8 * dt);
+                        const decay = Math.exp(-2.8 * dt);
                         waterDrag.smoothDx *= decay;
                         waterDrag.smoothDy *= decay;
                         if (Math.hypot(waterDrag.smoothDx, waterDrag.smoothDy) < 0.3) {
                             waterDrag = null;
                         }
                     } else {
-                        const follow = 1 - Math.exp(-12 * dt);
+                        const follow = 1 - Math.exp(-8.5 * dt);
                         waterDrag.smoothDx += (waterDrag.dx - waterDrag.smoothDx) * follow;
                         waterDrag.smoothDy += (waterDrag.dy - waterDrag.smoothDy) * follow;
                     }
                 }
 
-                // Critically damped-like spring in continuous time (independent of 60Hz/120Hz)
-                const springK = 26.0;
-                const damping = Math.exp(-7.8 * dt);
+                // Overdamped water spring in consistent SI units (px and seconds):
+                // omega = 4.5 rad/s (k = 20.25), c = 10.5 s^-1 (zeta = 1.17 -> zero bounce).
+                const springK = 20.25;
+                const dragC = 10.5;
 
                 const ids = Object.keys(waterHomes);
                 for (let i = 0; i < ids.length; i++) {
@@ -1411,10 +1412,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     const targetY = home.y + floatY + pullY;
 
                     const v = waterVel[id];
-                    v.vx = (v.vx + (targetX - body.x) * springK * dt) * damping;
-                    v.vy = (v.vy + (targetY - body.y) * springK * dt) * damping;
-                    body.x += v.vx * (dt * 60);
-                    body.y += v.vy * (dt * 60);
+                    const ax = (targetX - body.x) * springK - v.vx * dragC;
+                    const ay = (targetY - body.y) * springK - v.vy * dragC;
+                    v.vx += ax * dt;
+                    v.vy += ay * dt;
+                    body.x += v.vx * dt;
+                    body.y += v.vy * dt;
                 }
 
                 networkInstance.redraw();
@@ -1438,17 +1441,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pulls = {};
                 const hop1 = graphAdjacency[draggedId] || new Set();
                 hop1.forEach(n1 => {
-                    if (n1 !== draggedId) pulls[n1] = 0.45;
+                    if (n1 !== draggedId) pulls[n1] = 0.42;
                 });
                 hop1.forEach(n1 => {
                     (graphAdjacency[n1] || new Set()).forEach(n2 => {
-                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.22;
+                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.20;
                     });
                 });
                 Object.keys(pulls).forEach(n2 => {
-                    if (pulls[n2] === 0.22) {
+                    if (pulls[n2] === 0.20) {
                         (graphAdjacency[n2] || new Set()).forEach(n3 => {
-                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.10;
+                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.08;
                         });
                     }
                 });
@@ -1458,11 +1461,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     releasing: false,
                     startX,
                     startY,
-                    lastX: startX,
-                    lastY: startY,
-                    lastT: performance.now(),
-                    vx: 0,
-                    vy: 0,
                     dx: 0,
                     dy: 0,
                     smoothDx: 0,
@@ -1475,19 +1473,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!waterDrag || waterDrag.releasing || !params.nodes || !params.nodes.length) return;
                 const pos = networkInstance.getPositions([waterDrag.id]);
                 if (!pos[waterDrag.id]) return;
-                const now = performance.now();
-                const dt = Math.max(0.008, (now - waterDrag.lastT) / 1000);
-                const nx = pos[waterDrag.id].x;
-                const ny = pos[waterDrag.id].y;
-                const instVx = ((nx - waterDrag.lastX) / dt) / 60;
-                const instVy = ((ny - waterDrag.lastY) / dt) / 60;
-                waterDrag.vx = waterDrag.vx * 0.65 + Math.max(-18, Math.min(18, instVx)) * 0.35;
-                waterDrag.vy = waterDrag.vy * 0.65 + Math.max(-18, Math.min(18, instVy)) * 0.35;
-                waterDrag.lastX = nx;
-                waterDrag.lastY = ny;
-                waterDrag.lastT = now;
-                waterDrag.dx = nx - waterDrag.startX;
-                waterDrag.dy = ny - waterDrag.startY;
+                waterDrag.dx = pos[waterDrag.id].x - waterDrag.startX;
+                waterDrag.dy = pos[waterDrag.id].y - waterDrag.startY;
             });
 
             networkInstance.on("dragEnd", function () {
@@ -1495,14 +1482,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const id = waterDrag.id;
                 const pos = networkInstance.getPositions([id]);
                 if (pos[id]) {
-                    // Gently carry release momentum into the node's resting spot
-                    waterHomes[id] = {
-                        x: pos[id].x + waterDrag.vx * 4.5,
-                        y: pos[id].y + waterDrag.vy * 4.5,
-                    };
+                    waterHomes[id] = { x: pos[id].x, y: pos[id].y };
                     if (waterVel[id]) {
-                        waterVel[id].vx = waterDrag.vx * 0.7;
-                        waterVel[id].vy = waterDrag.vy * 0.7;
+                        waterVel[id].vx = 0;
+                        waterVel[id].vy = 0;
                     }
                 }
                 // Ease pulled neighbors back smoothly instead of snapping in 1 frame
