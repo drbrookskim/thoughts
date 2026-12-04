@@ -1344,11 +1344,16 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             let waterDrag = null;
+            let lastWaterTime = performance.now();
             const currentNet = networkInstance;
 
             function stepWaterPhysics(now) {
                 if (!networkInstance || networkInstance !== currentNet) return;
                 requestAnimationFrame(stepWaterPhysics);
+
+                const rawDt = (now - lastWaterTime) / 1000;
+                lastWaterTime = now;
+                const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
 
                 if (graphViewContainer.classList.contains('hidden') || graphEntranceRaf !== null) {
                     return;
@@ -1357,18 +1362,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 const bodies = networkInstance.body && networkInstance.body.nodes;
                 if (!bodies) return;
 
-                const t = reduceMotion ? 0 : now * 0.0008;
+                const t = reduceMotion ? 0 : now * 0.00075;
                 if (waterDrag) {
-                    waterDrag.smoothDx += (waterDrag.dx - waterDrag.smoothDx) * 0.16;
-                    waterDrag.smoothDy += (waterDrag.dy - waterDrag.smoothDy) * 0.16;
+                    if (waterDrag.releasing) {
+                        const decay = Math.exp(-3.8 * dt);
+                        waterDrag.smoothDx *= decay;
+                        waterDrag.smoothDy *= decay;
+                        if (Math.hypot(waterDrag.smoothDx, waterDrag.smoothDy) < 0.3) {
+                            waterDrag = null;
+                        }
+                    } else {
+                        const follow = 1 - Math.exp(-12 * dt);
+                        waterDrag.smoothDx += (waterDrag.dx - waterDrag.smoothDx) * follow;
+                        waterDrag.smoothDy += (waterDrag.dy - waterDrag.smoothDy) * follow;
+                    }
                 }
+
+                // Critically damped-like spring in continuous time (independent of 60Hz/120Hz)
+                const springK = 26.0;
+                const damping = Math.exp(-7.8 * dt);
+
                 const ids = Object.keys(waterHomes);
                 for (let i = 0; i < ids.length; i++) {
                     const id = ids[i];
                     const body = bodies[id];
                     if (!body) continue;
 
-                    if (waterDrag && waterDrag.id === id) {
+                    if (waterDrag && !waterDrag.releasing && waterDrag.id === id) {
                         waterVel[id].vx = 0;
                         waterVel[id].vy = 0;
                         continue;
@@ -1376,8 +1396,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const home = waterHomes[id];
                     const ph = waterPhases[id];
-                    const floatX = reduceMotion ? 0 : Math.sin(t * ph.fx + ph.px) * 5.2;
-                    const floatY = reduceMotion ? 0 : Math.cos(t * ph.fy + ph.py) * 5.2;
+                    const floatX = reduceMotion ? 0 : Math.sin(t * ph.fx + ph.px) * 4.5;
+                    const floatY = reduceMotion ? 0 : Math.cos(t * ph.fy + ph.py) * 4.5;
 
                     let pullX = 0;
                     let pullY = 0;
@@ -1391,10 +1411,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const targetY = home.y + floatY + pullY;
 
                     const v = waterVel[id];
-                    v.vx = (v.vx + (targetX - body.x) * 0.032) * 0.88;
-                    v.vy = (v.vy + (targetY - body.y) * 0.032) * 0.88;
-                    body.x += v.vx;
-                    body.y += v.vy;
+                    v.vx = (v.vx + (targetX - body.x) * springK * dt) * damping;
+                    v.vy = (v.vy + (targetY - body.y) * springK * dt) * damping;
+                    body.x += v.vx * (dt * 60);
+                    body.y += v.vy * (dt * 60);
                 }
 
                 networkInstance.redraw();
@@ -1408,38 +1428,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (!params.nodes || !params.nodes.length) return;
                 const draggedId = params.nodes[0];
+                const body = networkInstance.body && networkInstance.body.nodes && networkInstance.body.nodes[draggedId];
                 const home = waterHomes[draggedId];
-                if (!home) return;
+                if (!home && !body) return;
+
+                const startX = body ? body.x : home.x;
+                const startY = body ? body.y : home.y;
 
                 const pulls = {};
                 const hop1 = graphAdjacency[draggedId] || new Set();
                 hop1.forEach(n1 => {
-                    if (n1 !== draggedId) pulls[n1] = 0.50;
+                    if (n1 !== draggedId) pulls[n1] = 0.45;
                 });
                 hop1.forEach(n1 => {
                     (graphAdjacency[n1] || new Set()).forEach(n2 => {
-                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.27;
+                        if (n2 !== draggedId && pulls[n2] === undefined) pulls[n2] = 0.22;
                     });
                 });
                 Object.keys(pulls).forEach(n2 => {
-                    if (pulls[n2] === 0.27) {
+                    if (pulls[n2] === 0.22) {
                         (graphAdjacency[n2] || new Set()).forEach(n3 => {
-                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.13;
-                        });
-                    }
-                });
-                Object.keys(pulls).forEach(n3 => {
-                    if (pulls[n3] === 0.13) {
-                        (graphAdjacency[n3] || new Set()).forEach(n4 => {
-                            if (n4 !== draggedId && pulls[n4] === undefined) pulls[n4] = 0.05;
+                            if (n3 !== draggedId && pulls[n3] === undefined) pulls[n3] = 0.10;
                         });
                     }
                 });
 
                 waterDrag = {
                     id: draggedId,
-                    startX: home.x,
-                    startY: home.y,
+                    releasing: false,
+                    startX,
+                    startY,
+                    lastX: startX,
+                    lastY: startY,
+                    lastT: performance.now(),
+                    vx: 0,
+                    vy: 0,
                     dx: 0,
                     dy: 0,
                     smoothDx: 0,
@@ -1449,20 +1472,41 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             networkInstance.on("dragging", function (params) {
-                if (!waterDrag || !params.nodes || !params.nodes.length) return;
+                if (!waterDrag || waterDrag.releasing || !params.nodes || !params.nodes.length) return;
                 const pos = networkInstance.getPositions([waterDrag.id]);
                 if (!pos[waterDrag.id]) return;
-                waterDrag.dx = pos[waterDrag.id].x - waterDrag.startX;
-                waterDrag.dy = pos[waterDrag.id].y - waterDrag.startY;
+                const now = performance.now();
+                const dt = Math.max(0.008, (now - waterDrag.lastT) / 1000);
+                const nx = pos[waterDrag.id].x;
+                const ny = pos[waterDrag.id].y;
+                const instVx = ((nx - waterDrag.lastX) / dt) / 60;
+                const instVy = ((ny - waterDrag.lastY) / dt) / 60;
+                waterDrag.vx = waterDrag.vx * 0.65 + Math.max(-18, Math.min(18, instVx)) * 0.35;
+                waterDrag.vy = waterDrag.vy * 0.65 + Math.max(-18, Math.min(18, instVy)) * 0.35;
+                waterDrag.lastX = nx;
+                waterDrag.lastY = ny;
+                waterDrag.lastT = now;
+                waterDrag.dx = nx - waterDrag.startX;
+                waterDrag.dy = ny - waterDrag.startY;
             });
 
             networkInstance.on("dragEnd", function () {
                 if (!waterDrag) return;
-                const pos = networkInstance.getPositions([waterDrag.id]);
-                if (pos[waterDrag.id]) {
-                    waterHomes[waterDrag.id] = { x: pos[waterDrag.id].x, y: pos[waterDrag.id].y };
+                const id = waterDrag.id;
+                const pos = networkInstance.getPositions([id]);
+                if (pos[id]) {
+                    // Gently carry release momentum into the node's resting spot
+                    waterHomes[id] = {
+                        x: pos[id].x + waterDrag.vx * 4.5,
+                        y: pos[id].y + waterDrag.vy * 4.5,
+                    };
+                    if (waterVel[id]) {
+                        waterVel[id].vx = waterDrag.vx * 0.7;
+                        waterVel[id].vy = waterDrag.vy * 0.7;
+                    }
                 }
-                waterDrag = null;
+                // Ease pulled neighbors back smoothly instead of snapping in 1 frame
+                waterDrag.releasing = true;
             });
 
             // Obsidian-style hover focus: highlight connected nodes, fade rest
