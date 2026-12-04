@@ -1130,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // and signature Obsidian violet (#a882ff / #7f6df2) focus highlight.
         const labelColor = isDark ? '#dcddde' : '#2e3338';
         const conceptFill = isDark ? '#6c6f7a' : '#b8bec9';
-        const edgeIdle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(17, 24, 39, 0.12)';
+        const edgeIdle = isDark ? 'rgba(228, 228, 228, 0.08)' : 'rgba(35, 36, 40, 0.08)';
         function tint(rgbString, alpha) {
             const m = rgbString.match(/[\d.]+/g);
             return m ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : edgeIdle;

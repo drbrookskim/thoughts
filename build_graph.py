@@ -24,11 +24,11 @@ API_DIR = 'api'
 MIN_DF = 2
 MAX_DF_RATIO = 0.30
 
-SIM_EDGES_PER_ARTICLE = 3
+SIM_EDGES_PER_ARTICLE = 2
 SIM_THRESHOLD = 0.10
 
 CONCEPT_TERMS_PER_ARTICLE = 6
-CONCEPT_MIN_ARTICLES = 2
+CONCEPT_MIN_ARTICLES = 3
 # A term only one or two articles use cannot become a shared hub, and TF-IDF
 # ranks exactly those highest. Restricting candidacy is what turns the concept
 # layer into hubs instead of 189 private labels.
@@ -233,8 +233,8 @@ def layout(node_count, edges, iterations=600, seed=7):
     # Ideal edge length for the area the graph is meant to fill. Hardcoding it made
     # the whole thing collapse into one uniform disc — every node was closer than it
     # wanted to be, so no cluster could open up.
-    k = math.sqrt((1800.0 ** 2) / node_count)
-    temp = 300.0
+    k = math.sqrt((2200.0 ** 2) / node_count)
+    temp = 320.0
     for _ in range(iterations):
         delta = pos[:, None, :] - pos[None, :, :]
         dist2 = (delta ** 2).sum(-1) + 0.01
@@ -253,6 +253,17 @@ def layout(node_count, edges, iterations=600, seed=7):
         step = np.sqrt((disp ** 2).sum(-1)) + 1e-9
         pos += disp / step[:, None] * np.minimum(step, temp)[:, None]
         temp *= 0.991
+
+    # Gentle anti-overlap pass so nodes keep readable breathing room
+    min_dist = 70.0
+    for _ in range(35):
+        delta = pos[:, None, :] - pos[None, :, :]
+        dist = np.sqrt((delta ** 2).sum(-1)) + 1e-9
+        mask = (dist < min_dist) & (dist > 1e-6)
+        if not mask.any():
+            break
+        push = np.where(mask[:, :, None], delta / dist[:, :, None] * ((min_dist - dist)[:, :, None] * 0.35), 0.0)
+        pos += push.sum(1)
 
     return pos
 
