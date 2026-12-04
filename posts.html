@@ -103,16 +103,17 @@
     }
 
     .header-main {
-      max-width: 1440px; margin: 0 auto;
-      padding: 13px 28px;
+      width: 100%;
+      padding: 13px 24px;
       display: grid;
-      grid-template-columns: auto minmax(220px, 460px) auto;
+      grid-template-columns: 1fr minmax(220px, 460px) 1fr;
       align-items: center;
       gap: 18px;
     }
 
     .brand-wrap {
       display: flex; align-items: center; gap: 12px;
+      justify-self: start;
     }
     .back-pill {
       text-decoration: none;
@@ -163,6 +164,7 @@
 
     .header-actions {
       display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+      justify-self: end;
     }
     .count-badge {
       font-family: 'Geist Mono', monospace;
