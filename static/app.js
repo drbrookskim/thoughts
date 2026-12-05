@@ -69,6 +69,30 @@ document.addEventListener('DOMContentLoaded', () => {
     // Check if running in local Flask environment (port 5050)
     const isFlaskEnv = window.location.port === '5050';
 
+    // Open an article in the embedded Shelf View's PageFlip book modal (same as clicking a shelf card)
+    function openArticleInShelf(articleId) {
+        const id = Number(articleId);
+        if (!id) return;
+        focusedArticleId = id;
+        tabReaderBtn.click();
+
+        const postsFrame = document.getElementById('posts-gallery-frame');
+        if (!postsFrame) return;
+        const dispatchOpen = () => {
+            if (postsFrame.contentWindow) {
+                postsFrame.contentWindow.postMessage({
+                    type: 'drbrooks-open-article',
+                    articleId: id,
+                }, '*');
+            }
+        };
+        if (postsFrame.contentDocument && postsFrame.contentDocument.readyState === 'complete') {
+            dispatchOpen();
+        } else {
+            postsFrame.addEventListener('load', dispatchOpen, { once: true });
+        }
+    }
+
     // ==========================================================================
     // 📂 ARTICLE MANAGEMENT & FETCHING
     // ==========================================================================
@@ -846,7 +870,7 @@ document.addEventListener('DOMContentLoaded', () => {
             readBtn.className = 'gi-read-btn';
             readBtn.textContent = '원문 읽기 ↗';
             readBtn.addEventListener('click', () => {
-                if (node.articleId) selectArticle(node.articleId, true, true);
+                if (node.articleId) openArticleInShelf(node.articleId);
             });
             giFoot.appendChild(readBtn);
         } else {
@@ -1502,17 +1526,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            // Double-click node -> open the article. A single click already focuses it
-            // in place (dimming, sidebar highlight) without leaving the graph; this is
-            // the deliberate step past that, into the reader tab.
+            // Double-click node -> open the article in the shelf book reader. A single click already
+            // focuses it in place (dimming, sidebar highlight) without leaving the graph; this is
+            // the deliberate step past that, into the shelf book modal.
             networkInstance.on("doubleClick", function (params) {
                 if (params.nodes.length > 0) {
                     const nodeId = String(params.nodes[0]);
                     if (nodeId.charAt(0) === 'a') {
                         const articleId = parseInt(nodeId.slice(1), 10);
                         if (!isNaN(articleId)) {
-                            focusedArticleId = articleId;
-                            selectArticle(articleId, true, true);
+                            openArticleInShelf(articleId);
                         }
                     }
                 }

@@ -1,6 +1,9 @@
 import os
 import json
 import re
+from collections import Counter
+
+import build_graph
 
 ARTICLES_DIR = 'brunch_articles'
 API_DIR = 'api'
@@ -35,6 +38,109 @@ def parse_markdown_metadata(filepath):
     except Exception as e:
         print(f"Error parsing metadata for {filepath}: {e}")
     return title, date_str, url, category
+
+
+def summarize_article(title, content, max_sentences=3, max_chars=185):
+    """Extract a 2-3 sentence summary from an article's markdown body."""
+    if not content:
+        return ""
+
+    # Strip header metadata block
+    body_lines = []
+    started = False
+    for line in content.splitlines():
+        s = line.strip()
+        if not started:
+            if not s or s.startswith('#') or s.startswith('- **') or s == '---':
+                continue
+            started = True
+        if s == '---' or s.startswith('!['):
+            continue
+        # Skip short standalone headings / TOC lines (e.g. "1장. 상품기획이란 무엇인가")
+        if s.startswith('#') or re.match(r'^\d+장[.\s]', s) or re.match(r'^\*\*[^*]{2,40}\*\*$', s):
+            continue
+        clean = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', s)
+        clean = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', clean)
+        clean = re.sub(r'\*\*(.*?)\*\*', r'\1', clean)
+        clean = re.sub(r'__(.*?)__', r'\1', clean)
+        clean = re.sub(r'\(\*[^)]*\)', '', clean)
+        clean = re.sub(r'^>\s*', '', clean)
+        clean = re.sub(r'\s+', ' ', clean).strip()
+        if clean:
+            body_lines.append(clean)
+
+    # Split into sentences, handling missing spaces after punctuation (e.g. "한다.첫")
+    sentences = []
+    for para in body_lines:
+        parts = re.split(r'(?<=[다요까죠네임음함됨됨][.!?])\s*|(?<=[.!?])\s+', para)
+        for p in parts:
+            p = p.strip()
+            if p:
+                sentences.append(p)
+
+    # Filter complete, readable sentences
+    candidates = []
+    for idx, sent in enumerate(sentences):
+        if len(sent) < 18 or len(sent) > 130:
+            continue
+        if not re.search(r'[.!?]$', sent):
+            continue
+        if 'http://' in sent or 'https://' in sent:
+            continue
+        candidates.append((idx, sent))
+
+    if not candidates:
+        # Fallback: first 2-3 sentences or trimmed body
+        fallback = [s for s in sentences if len(s) >= 10][:max_sentences]
+        if fallback:
+            return ' '.join(fallback)
+        joined = ' '.join(body_lines)
+        return joined[:max_chars].rstrip() + ('…' if len(joined) > max_chars else '')
+
+    if len(candidates) <= max_sentences:
+        chosen = [s for _, s in candidates]
+        return ' '.join(chosen)
+
+    # Score sentences by key-term TF + title overlap + position
+    doc_tokens = Counter(build_graph.tokenize(' '.join(s for _, s in candidates)))
+    title_tokens = set(build_graph.tokenize(title or ''))
+    total_sents = max(1, len(sentences))
+
+    scored = []
+    for idx, sent in candidates:
+        toks = set(build_graph.tokenize(sent))
+        if not toks:
+            continue
+        tf_score = sum(doc_tokens[t] for t in toks) / (len(toks) ** 0.5)
+        title_overlap = len(toks & title_tokens) * 3.0
+        rel_pos = idx / total_sents
+        pos_bonus = 1.5 if rel_pos <= 0.2 else (1.2 if rel_pos >= 0.75 else 0.0)
+        thesis_bonus = 1.0 if re.search(r'(이다|한다|된다|때문이다|중요하다|필요하다|생각한다)\.$', sent) else 0.0
+        score = tf_score + title_overlap + pos_bonus + thesis_bonus
+        scored.append((score, idx, sent))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+
+    picked = []
+    cur_len = 0
+    for _, idx, sent in scored:
+        added_len = len(sent) + (1 if picked else 0)
+        if len(picked) >= 2 and cur_len + added_len > max_chars:
+            continue
+        picked.append((idx, sent))
+        cur_len += added_len
+        if len(picked) >= max_sentences:
+            break
+
+    if len(picked) < 2:
+        for _, idx, sent in scored:
+            if all(p_idx != idx for p_idx, _ in picked):
+                picked.append((idx, sent))
+                if len(picked) >= 2:
+                    break
+
+    picked.sort(key=lambda x: x[0])
+    return ' '.join(s for _, s in picked)
 
 def classify_article(filename, title):
     t = (filename + " " + title).lower()
@@ -105,6 +211,11 @@ for filename in os.listdir(ARTICLES_DIR):
         if not category:
             category = classify_article(filename, title)
         
+        with open(filepath, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        summary = summarize_article(title, content)
+
         item_meta = {
             "id": article_id,
             "title": title,
@@ -112,13 +223,11 @@ for filename in os.listdir(ARTICLES_DIR):
             "url": url,
             "filename": filename,
             "size_kb": size_kb,
-            "category": category
+            "category": category,
+            "summary": summary
         }
         articles.append(item_meta)
         category_groups[category].append(item_meta)
-        
-        with open(filepath, 'r', encoding='utf-8') as f:
-            content = f.read()
             
         article_data = {
             "id": article_id,

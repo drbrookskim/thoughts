@@ -830,14 +830,17 @@
     }
     .edition-card:hover .edition-hover { opacity: 1; }
     .eh-excerpt {
-      font-size: 12.5px; line-height: 1.6; color: #E2E8F0;
-      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+      margin: auto 0;
+      font-size: 12px; line-height: 1.58; color: #E2E8F0;
+      word-break: keep-all;
+      display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical;
       overflow: hidden;
     }
     .eh-cta {
       font-family: 'Geist Mono', monospace;
       font-size: 11.5px; font-weight: 600; color: #38BDF8;
       display: flex; justify-content: space-between; align-items: center;
+      flex-shrink: 0;
     }
 
     .empty-state {
@@ -1512,6 +1515,7 @@
         list = list.filter((a) =>
           a.title.toLowerCase().includes(query) ||
           a.category.toLowerCase().includes(query) ||
+          (a.summary && a.summary.toLowerCase().includes(query)) ||
           (a.excerpt && a.excerpt.toLowerCase().includes(query))
         );
       }
@@ -2007,6 +2011,7 @@
           const readMin = Math.max(1, Math.round((a.size_kb || 4) / 2.2));
           const card = document.createElement('article');
           card.className = 'edition-card';
+          card.dataset.id = a.id;
           card.style.background = theme.bg;
           card.style.color = theme.text;
           card.innerHTML = `
@@ -2023,7 +2028,7 @@
               <span>${readMin}m · 🔗${a.connections || 1}</span>
             </div>
             <div class="edition-hover">
-              <p class="eh-excerpt">${escapeHtml(a.excerpt || `${a.category} · #${a.id} · 약 ${readMin}분 읽기`)}</p>
+              <p class="eh-excerpt">${escapeHtml(a.summary || a.excerpt || `${a.category} · #${a.id} · 약 ${readMin}분 읽기`)}</p>
               <div class="eh-cta">
                 <span>${a.date}</span>
                 <span>Open Book ↗</span>
@@ -2031,14 +2036,20 @@
             </div>
           `;
           card.addEventListener('mouseenter', async () => {
-            if (a.excerpt) return;
+            if (a.summary || a.excerpt) return;
             try {
               const res = await fetch(`./api/article/${a.id}.json`);
               if (!res.ok) return;
               const data = await res.json();
               const clean = cleanMarkdownToBookText(data.content || '');
               fullTextCache.set(a.id, clean);
-              a.excerpt = clean.slice(0, 125) + (clean.length > 125 ? '…' : '');
+              const sents = clean
+                .split(/(?<=[다요까죠네임음함됨][.!?])\s*|(?<=[.!?])\s+/)
+                .map((s) => s.trim())
+                .filter((s) => s.length >= 18 && s.length <= 130 && /[.!?]$/.test(s));
+              a.excerpt = sents.length >= 2
+                ? sents.slice(0, 3).join(' ')
+                : clean.slice(0, 150) + (clean.length > 150 ? '…' : '');
               const exEl = card.querySelector('.eh-excerpt');
               if (exEl && a.excerpt) exEl.textContent = a.excerpt;
             } catch (_) {}
@@ -2157,13 +2168,25 @@
       if (typeof renderAll === 'function') renderAll();
       if (typeof updateShelfPerspective === 'function') requestAnimationFrame(updateShelfPerspective);
     }
+    let pendingOpenArticleId = null;
     if (isEmbed) {
       const mainTheme = localStorage.getItem('drbrooks-theme') || 'light';
       const prefersDark = mainTheme === 'dark' || (mainTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       applyTheme(prefersDark);
       window.addEventListener('message', (e) => {
-        if (e.data && e.data.type === 'drbrooks-theme') {
+        if (!e.data) return;
+        if (e.data.type === 'drbrooks-theme') {
           applyTheme(Boolean(e.data.dark));
+        } else if (e.data.type === 'drbrooks-open-article') {
+          const targetId = Number(e.data.articleId);
+          if (!targetId) return;
+          const target = articleMap.get(targetId);
+          if (target) {
+            const originCard = document.querySelector(`.edition-card[data-id="${targetId}"]`);
+            openModal(target, originCard);
+          } else {
+            pendingOpenArticleId = targetId;
+          }
         }
       });
     } else {
@@ -2362,6 +2385,9 @@
         shellEl.style.transition = 'none';
         shellEl.style.transform = 'none';
         shellEl.style.opacity = '1';
+        openTimer = setTimeout(() => {
+          if (currentBook) currentBook.go(1);
+        }, 220);
       }
 
       mountEl.onclick = (e) => {
@@ -2440,6 +2466,14 @@
         console.error('Failed to load gallery data:', err);
       }
       renderAll();
+      if (pendingOpenArticleId) {
+        const target = articleMap.get(pendingOpenArticleId);
+        pendingOpenArticleId = null;
+        if (target) {
+          const originCard = document.querySelector(`.edition-card[data-id="${target.id}"]`);
+          openModal(target, originCard);
+        }
+      }
     }
     initGallery();
   </script>
