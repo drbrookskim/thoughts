@@ -174,6 +174,7 @@
     const nextBtn = container.querySelector('.pf-next');
     const indicator = container.querySelector('.pf-indicator');
 
+    let layoutMode = options.layoutMode || 'auto';
     let single = false;
     let spread = 0;
     let turn = null;
@@ -388,11 +389,24 @@
     prevBtn.addEventListener('keydown', onKey);
     nextBtn.addEventListener('keydown', onKey);
 
+    function isNarrowLayout() {
+      const backdrop = frame.closest('.modal-backdrop');
+      const vw = backdrop ? backdrop.clientWidth : window.innerWidth;
+      const vh = backdrop ? backdrop.clientHeight : window.innerHeight;
+      if (layoutMode === 'single') return true;
+      if (layoutMode === 'spread') return vw < 480;
+      return vw < SINGLE_BELOW || (vh > vw && vw < 880) || vw < 660;
+    }
+
     function measure() {
-      const narrow = frame.clientWidth < SINGLE_BELOW;
+      const narrow = isNarrowLayout();
       if (narrow !== single) {
         single = narrow;
         spread = narrow ? Math.max(0, 2 * spread - 1) : Math.ceil(spread / 2);
+        spread = Math.max(0, Math.min(spread, getSpreads() - 1));
+      }
+      if (typeof options.onModeChange === 'function') {
+        options.onModeChange(single, frame.clientWidth);
       }
       size = { w: book.clientWidth / 2, h: book.clientHeight };
       render();
@@ -401,6 +415,8 @@
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
     ro.observe(book);
+    const backdropEl = frame.closest('.modal-backdrop');
+    if (backdropEl) ro.observe(backdropEl);
     requestAnimationFrame(measure);
 
     return {
@@ -409,6 +425,13 @@
         ro.disconnect();
       },
       go,
+      setMode(mode) {
+        layoutMode = mode || 'auto';
+        measure();
+      },
+      isSingle() {
+        return single;
+      },
     };
   }
 

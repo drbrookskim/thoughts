@@ -862,11 +862,43 @@
 
     .book-modal-shell {
       position: relative;
-      width: min(1160px, 94vw, calc((100vh - 130px) * 1.5));
+      width: min(1160px, 95vw, calc((100dvh - 118px) * 1.5));
       display: flex; flex-direction: column; align-items: center;
       gap: 14px;
       transform-origin: center center;
       will-change: transform, opacity;
+    }
+    .book-modal-shell.is-single {
+      width: min(600px, 94vw, calc((100dvh - 112px) * 0.75));
+    }
+    .book-modal-shell.is-compact-spread .book-page {
+      padding: 4.6cqw 5.6cqw 3cqw;
+    }
+    .book-modal-shell.is-compact-spread .book-page-body {
+      font-size: 3.05cqw;
+      line-height: 1.74;
+      gap: 1.6cqw;
+    }
+    @media (max-width: 1180px) and (max-height: 820px) {
+      .modal-backdrop { padding: 10px 14px; }
+      .book-modal-shell:not(.is-single) {
+        width: min(1100px, 97vw, calc((100dvh - 90px) * 1.5));
+        gap: 8px;
+      }
+      .pf-nav { margin-top: 8px; }
+    }
+    @media (max-width: 880px) and (orientation: portrait) {
+      .modal-backdrop { padding: 14px 12px; }
+      .book-modal-shell.is-single {
+        width: min(620px, 95vw, calc((100dvh - 104px) * 0.75));
+        gap: 10px;
+      }
+      .pf-nav { margin-top: 10px; }
+    }
+    @media (max-width: 519px) {
+      #modal-layout-toggle { display: none; }
+      .book-modal-meta { font-size: 11px; }
+      .book-top-btn { padding: 5px 10px; font-size: 11px; }
     }
     .book-modal-topbar {
       width: 100%;
@@ -1095,6 +1127,7 @@
       <div class="book-modal-topbar">
         <span class="book-modal-meta" id="book-modal-meta"></span>
         <div class="book-modal-actions">
+          <button class="book-top-btn" id="modal-layout-toggle" type="button" title="단면/양면 보기 전환">단면 보기</button>
           <a class="book-top-btn" id="modal-link" href="#" target="_blank" rel="noopener">브런치 원문 ↗</a>
           <button class="book-top-btn" id="modal-close" type="button">✕ 닫기</button>
         </div>
@@ -1103,7 +1136,7 @@
     </div>
   </div>
 
-  <script src="./static/page-flip.js"></script>
+  <script src="./static/page-flip.js?v=20261205-2"></script>
   <script>
     let articles = [];
     const categories = {
@@ -2213,9 +2246,29 @@
     const modal = document.getElementById('modal');
     const shellEl = modal.querySelector('.book-modal-shell');
     const mountEl = document.getElementById('pageflip-mount');
+    const layoutToggleBtn = document.getElementById('modal-layout-toggle');
+    let preferredLayoutMode = 'auto';
     let currentBook = null;
     let openTimer = null;
     let lastOriginEl = null;
+
+    function syncBookShellMode(isSingle, frameWidth) {
+      shellEl.classList.toggle('is-single', Boolean(isSingle));
+      const isCompactSpread = !isSingle && frameWidth > 0 && frameWidth < 920;
+      shellEl.classList.toggle('is-compact-spread', isCompactSpread);
+      if (layoutToggleBtn) {
+        layoutToggleBtn.textContent = isSingle ? '양면 보기' : '단면 보기';
+      }
+    }
+
+    if (layoutToggleBtn) {
+      layoutToggleBtn.addEventListener('click', () => {
+        if (!currentBook) return;
+        const nextSingle = !currentBook.isSingle();
+        preferredLayoutMode = nextSingle ? 'single' : 'spread';
+        currentBook.setMode(preferredLayoutMode);
+      });
+    }
 
     function escapeHtml(str) {
       return String(str)
@@ -2224,9 +2277,8 @@
         .replace(/>/g, '&gt;');
     }
 
-    function splitIntoBookPages(text, maxLines = 21.5) {
+    function splitIntoBookPages(text, maxLines = 21.5, charsPerLine = 37) {
       if (!text) return [['본문 내용을 불러올 수 없습니다.']];
-      const charsPerLine = 37;
       const lineCount = (s, isNewPara) =>
         Math.max(1, Math.ceil(s.length / charsPerLine)) + (isNewPara ? 0.4 : 0);
 
@@ -2309,7 +2361,10 @@
         }
       }
       if (!fullText) fullText = article.excerpt || '';
-      const contentPages = splitIntoBookPages(fullText);
+      const isCompactLandscapeTablet = window.innerWidth <= 1024 && window.innerWidth > window.innerHeight;
+      const contentPages = isCompactLandscapeTablet
+        ? splitIntoBookPages(fullText, 19, 33)
+        : splitIntoBookPages(fullText);
 
       const pages = [];
       pages.push(`
@@ -2350,8 +2405,18 @@
         </div>
       `);
 
+      const willStartSingle = preferredLayoutMode === 'single' ||
+        (preferredLayoutMode === 'auto' && (
+          window.innerWidth < 520 ||
+          (window.innerHeight > window.innerWidth && window.innerWidth < 880) ||
+          window.innerWidth < 660
+        ));
+      syncBookShellMode(willStartSingle, shellEl.clientWidth);
       modal.classList.add('open');
-      currentBook = window.mountPageFlip(mountEl, pages);
+      currentBook = window.mountPageFlip(mountEl, pages, {
+        layoutMode: preferredLayoutMode,
+        onModeChange: syncBookShellMode,
+      });
 
       if (fromRect && !reducedMotion) {
         shellEl.style.transition = 'none';
