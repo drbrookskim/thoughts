@@ -40,6 +40,14 @@ def parse_markdown_metadata(filepath):
     return title, date_str, url, category
 
 
+def extract_first_image(content):
+    """Return the first http(s) markdown image URL in the article body, or None."""
+    if not content:
+        return None
+    m = re.search(r'!\[[^\]]*\]\((https?://[^)\s]+)\)', content)
+    return m.group(1) if m else None
+
+
 def summarize_article(title, content, max_sentences=3, max_chars=185):
     """Extract a 2-3 sentence summary from an article's markdown body."""
     if not content:
@@ -215,6 +223,7 @@ for filename in os.listdir(ARTICLES_DIR):
             content = f.read()
 
         summary = summarize_article(title, content)
+        thumbnail = extract_first_image(content)
 
         item_meta = {
             "id": article_id,
@@ -224,7 +233,8 @@ for filename in os.listdir(ARTICLES_DIR):
             "filename": filename,
             "size_kb": size_kb,
             "category": category,
-            "summary": summary
+            "summary": summary,
+            "thumbnail": thumbnail
         }
         articles.append(item_meta)
         category_groups[category].append(item_meta)

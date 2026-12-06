@@ -782,6 +782,39 @@
       transform: scale(1.08); opacity: 0.42;
     }
 
+    /* Book cover thumbnail from article body */
+    .edition-thumb {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .edition-card:hover .edition-thumb {
+      transform: scale(1.06);
+    }
+    .edition-scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.56) 0%,
+        rgba(15, 23, 42, 0.48) 45%,
+        rgba(15, 23, 42, 0.82) 100%
+      );
+    }
+    .edition-card.has-thumb {
+      color: #F8FAFC;
+    }
+    .edition-card.has-thumb .edition-cat {
+      background: rgba(15, 23, 42, 0.45);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #F8FAFC;
+    }
+    .edition-card.has-thumb .edition-title {
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+    .edition-card.has-thumb .edition-foot {
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    }
+
     .edition-top {
       position: relative; z-index: 2;
       display: flex; align-items: center; justify-content: space-between;
@@ -2068,13 +2101,16 @@
         chunk.forEach((a) => {
           const theme = getEditionTheme(a.category);
           const readMin = Math.max(1, Math.round((a.size_kb || 4) / 2.2));
+          const hasThumb = Boolean(a.thumbnail);
           const card = document.createElement('article');
-          card.className = 'edition-card';
+          card.className = 'edition-card' + (hasThumb ? ' has-thumb' : '');
           card.dataset.id = a.id;
+          card.dataset.themeText = theme.text;
           card.style.background = theme.bg;
-          card.style.color = theme.text;
+          if (!hasThumb) card.style.color = theme.text;
           card.innerHTML = `
             ${motifSvg(a.id, theme.accent)}
+            ${hasThumb ? `<img class="edition-thumb" src="${escapeHtml(a.thumbnail)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="const c=this.closest('.edition-card');if(c){c.classList.remove('has-thumb');c.style.color=c.dataset.themeText||'';c.querySelector('.edition-scrim')?.remove();}this.remove();"><div class="edition-scrim"></div>` : ''}
             <div class="edition-top">
               <span class="edition-cat">${escapeHtml(a.category)}</span>
               <span class="edition-id">#${a.id}</span>

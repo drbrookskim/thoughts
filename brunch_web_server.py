@@ -335,6 +335,15 @@ def get_articles():
             title, date_str, url, category = parse_markdown_metadata(filepath)
             if not category:
                 category = classify_article(filename, title)
+
+            thumbnail = None
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    m = re.search(r'!\[[^\]]*\]\((https?://[^)\s]+)\)', f.read())
+                    if m:
+                        thumbnail = m.group(1)
+            except Exception:
+                pass
             
             articles.append({
                 "id": article_id,
@@ -343,7 +352,8 @@ def get_articles():
                 "date": date_str,
                 "url": url,
                 "size_kb": round(os.path.getsize(filepath) / 1024, 2),
-                "category": category
+                "category": category,
+                "thumbnail": thumbnail
             })
             
     # Sort articles by ID in descending order (newest first)
