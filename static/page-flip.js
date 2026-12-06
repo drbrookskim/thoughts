@@ -175,8 +175,9 @@
     const indicator = container.querySelector('.pf-indicator');
 
     let layoutMode = options.layoutMode || 'auto';
-    let single = false;
-    let spread = 0;
+    let single = isNarrowLayout();
+    const getSpreads = () => (single ? pages.length : Math.floor(pages.length / 2) + 1);
+    let spread = Math.max(0, Math.min(getSpreads() - 1, options.initialSpread || 0));
     let turn = null;
     let heading = null;
     let size = { w: 0, h: 0 };
@@ -185,7 +186,6 @@
     let playing = false;
     let committing = false;
 
-    const getSpreads = () => (single ? pages.length : Math.floor(pages.length / 2) + 1);
     const canTurn = (dir) => (dir === 1 ? spread < getSpreads() - 1 : spread > 0);
     const cornerFor = (dir, y) => ({ x: dir === 1 ? 2 * size.w : 0, y: y < size.h / 2 ? 0 : size.h });
 
@@ -320,18 +320,28 @@
 
     book.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !size.w || committing) return;
+      if (e.target.closest('button, a')) return;
       const p = localPt(e);
+      const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      const slop = isTouch ? 12 : DRAG_SLOP;
       const backZone = single && p.x < size.w * 1.3;
       const dir = p.x >= size.w && !backZone ? 1 : -1;
-      if (!canTurn(dir)) return;
-      if (reduceMotion) { go(dir); return; }
-      stopAnim();
-      book.setPointerCapture(e.pointerId);
-      if (single && dir === -1) {
-        press = { start: p, dragging: false, back: true };
+      if (!isTouch && !canTurn(dir)) return;
+      if (reduceMotion) {
+        if (canTurn(dir)) go(dir);
         return;
       }
-      press = { start: p, dragging: false };
+      stopAnim();
+      try { book.setPointerCapture(e.pointerId); } catch (_) {}
+      if (single && dir === -1) {
+        press = { start: p, last: p, dragging: false, back: true, slop };
+        return;
+      }
+      if (!canTurn(dir)) {
+        if (isTouch) press = { start: p, last: p, dragging: false, swipeOnly: true, slop };
+        return;
+      }
+      press = { start: p, last: p, dragging: false, slop };
       const corner = turn?.dir === dir ? turn.corner : cornerFor(dir, p.y);
       turn = { dir, corner, at: turn?.dir === dir ? turn.at : corner };
       render();
@@ -339,12 +349,13 @@
 
     book.addEventListener('pointermove', (e) => {
       const p = localPt(e);
-      if (press?.back) {
-        if (len(sub(p, press.start)) >= DRAG_SLOP) press.dragging = true;
+      if (press) press.last = p;
+      if (press?.back || press?.swipeOnly) {
+        if (len(sub(p, press.start)) >= press.slop) press.dragging = true;
         return;
       }
       if (press && turn) {
-        if (!press.dragging && len(sub(p, press.start)) < DRAG_SLOP) return;
+        if (!press.dragging && len(sub(p, press.start)) < press.slop) return;
         press.dragging = true;
         turn = { ...turn, at: reach(p, turn.corner) };
         render();
@@ -355,16 +366,45 @@
       }
     });
 
-    function onUp() {
+    function onUp(e) {
       const p = press;
       const cur = turn;
       press = null;
-      if (p?.back) {
-        if (!p.dragging) go(-1);
+      if (!p) return;
+      const isCancel = e && e.type === 'pointercancel';
+      const dx = p.last.x - p.start.x;
+      const swipeThreshold = Math.min(44, Math.max(24, size.w * 0.14));
+
+      if (p.swipeOnly) {
+        if (!isCancel && dx < -swipeThreshold && canTurn(1)) go(1);
+        else if (!isCancel && dx > swipeThreshold && canTurn(-1)) go(-1);
         return;
       }
-      if (!(p && cur)) return;
-      const crossed = cur.dir === 1 ? cur.at.x < size.w : cur.at.x > size.w;
+
+      if (p.back) {
+        if (!isCancel) {
+          if (!p.dragging) go(-1);
+          else if (dx > swipeThreshold && canTurn(-1)) go(-1);
+          else if (dx < -swipeThreshold && canTurn(1)) go(1);
+        }
+        return;
+      }
+      if (!cur) return;
+      if (isCancel) {
+        runAnim(cur, cur.corner, false);
+        return;
+      }
+      if (p.dragging && ((cur.dir === 1 && dx > swipeThreshold && canTurn(-1)) ||
+          (cur.dir === -1 && dx < -swipeThreshold && canTurn(1)))) {
+        const swipeDir = dx > 0 ? -1 : 1;
+        turn = null;
+        render();
+        go(swipeDir);
+        return;
+      }
+      const crossed = cur.dir === 1
+        ? (cur.at.x < size.w || dx < -swipeThreshold)
+        : (cur.at.x > size.w || dx > swipeThreshold);
       const complete = p.dragging ? crossed : true;
       runAnim(
         cur,
@@ -432,6 +472,10 @@
       isSingle() {
         return single;
       },
+      getSpread() {
+        return spread;
+      },
+      getSpreads,
     };
   }
 

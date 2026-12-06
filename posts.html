@@ -895,6 +895,7 @@
 
     .book-modal-shell {
       position: relative;
+      --book-font-scale: 1;
       width: min(1680px, 96vw, calc((100dvh - 108px) * 1.5));
       display: flex; flex-direction: column; align-items: center;
       gap: 10px;
@@ -908,7 +909,7 @@
       padding: 4.6cqw 5.6cqw 3cqw;
     }
     .book-modal-shell.is-compact-spread .book-page-body {
-      font-size: 3.05cqw;
+      font-size: calc(3.05cqw * var(--book-font-scale, 1));
       line-height: 1.74;
       gap: 1.6cqw;
     }
@@ -1015,7 +1016,7 @@
         font-size: 2.1cqw;
       }
       .book-modal-shell.is-single .book-page-body {
-        font-size: 2.55cqw;
+        font-size: calc(2.55cqw * var(--book-font-scale, 1));
         line-height: 1.78;
         gap: 1.8cqw;
       }
@@ -1025,16 +1026,40 @@
     }
     @media (max-width: 519px) {
       #modal-layout-toggle { display: none; }
+      .book-font-label { display: none; }
       .book-modal-meta { font-size: 11px; }
       .book-top-btn { padding: 5px 10px; font-size: 11px; }
     }
     .book-modal-topbar {
-      width: 100%;
+      width: 100%; gap: 8px;
       display: flex; align-items: center; justify-content: space-between;
       color: #F8FAFC; font-size: 12.5px;
     }
-    .book-modal-meta { font-family: 'Geist Mono', monospace; opacity: 0.85; }
-    .book-modal-actions { display: flex; align-items: center; gap: 8px; }
+    .book-modal-meta {
+      font-family: 'Geist Mono', monospace; opacity: 0.85;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .book-modal-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .book-font-ctrl {
+      display: inline-flex; align-items: center; gap: 2px;
+    }
+    .book-font-btn {
+      padding: 6px 10px;
+      min-width: 34px;
+      font-family: 'Geist Mono', monospace;
+    }
+    .book-font-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+      pointer-events: none;
+    }
+    .book-font-label {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      min-width: 38px;
+      text-align: center;
+      opacity: 0.85;
+    }
     .book-top-btn {
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(15, 23, 42, 0.55);
@@ -1138,7 +1163,7 @@
     .book-page-rule { width: 9cqw; height: 1px; background: var(--accent); opacity: 0.55; margin-bottom: 2cqw; }
     .book-page-body {
       font-family: 'Noto Serif KR', serif;
-      font-size: 2.78cqw; line-height: 1.82;
+      font-size: calc(2.78cqw * var(--book-font-scale, 1)); line-height: 1.82;
       color: inherit; flex: 1; overflow: hidden;
       display: flex; flex-direction: column; gap: 2cqw;
       word-break: keep-all;
@@ -1275,6 +1300,11 @@
       <div class="book-modal-topbar">
         <span class="book-modal-meta" id="book-modal-meta"></span>
         <div class="book-modal-actions">
+          <div class="book-font-ctrl" role="group" aria-label="본문 글자 크기 조절">
+            <button class="book-top-btn book-font-btn" id="modal-font-dec" type="button" title="글자 작게">가-</button>
+            <span class="book-font-label" id="modal-font-label">100%</span>
+            <button class="book-top-btn book-font-btn" id="modal-font-inc" type="button" title="글자 크게">가+</button>
+          </div>
           <button class="book-top-btn" id="modal-layout-toggle" type="button" title="단면/양면 보기 전환">단면 보기</button>
           <a class="book-top-btn" id="modal-link" href="#" target="_blank" rel="noopener">브런치 원문 ↗</a>
           <button class="book-top-btn" id="modal-close" type="button">✕ 닫기</button>
@@ -1284,7 +1314,7 @@
     </div>
   </div>
 
-  <script src="./static/page-flip.js?v=20261206-1"></script>
+  <script src="./static/page-flip.js?v=20261207-1"></script>
   <script>
     let articles = [];
     const categories = {
@@ -2405,10 +2435,118 @@
     const shellEl = modal.querySelector('.book-modal-shell');
     const mountEl = document.getElementById('pageflip-mount');
     const layoutToggleBtn = document.getElementById('modal-layout-toggle');
+    const fontDecBtn = document.getElementById('modal-font-dec');
+    const fontIncBtn = document.getElementById('modal-font-inc');
+    const fontLabelEl = document.getElementById('modal-font-label');
+    const FONT_SCALES = [0.85, 0.92, 1, 1.12, 1.25, 1.4];
+    let bookFontScale = (() => {
+      const saved = Number(localStorage.getItem('drbrooks-book-font-scale'));
+      return FONT_SCALES.includes(saved) ? saved : 1;
+    })();
     let preferredLayoutMode = 'auto';
     let currentBook = null;
+    let currentArticle = null;
+    let currentFullText = '';
     let openTimer = null;
     let lastOriginEl = null;
+
+    function syncBookFontUI() {
+      shellEl.style.setProperty('--book-font-scale', String(bookFontScale));
+      if (fontLabelEl) fontLabelEl.textContent = `${Math.round(bookFontScale * 100)}%`;
+      const idx = FONT_SCALES.indexOf(bookFontScale);
+      if (fontDecBtn) fontDecBtn.disabled = idx <= 0;
+      if (fontIncBtn) fontIncBtn.disabled = idx >= FONT_SCALES.length - 1;
+    }
+    syncBookFontUI();
+
+    function buildBookPages(article, fullText) {
+      const theme = getEditionTheme(article.category);
+      const readMin = Math.max(1, Math.round((article.size_kb || 4) / 2.2));
+      const isCompactLandscapeTablet = window.innerWidth <= 1024 && window.innerWidth > window.innerHeight;
+      const baseMaxLines = isCompactLandscapeTablet ? 19 : 21.5;
+      const baseCharsPerLine = isCompactLandscapeTablet ? 33 : 37;
+      const scaledMaxLines = Math.max(11, baseMaxLines / bookFontScale);
+      const scaledCharsPerLine = Math.max(18, Math.round(baseCharsPerLine / bookFontScale));
+      const contentPages = splitIntoBookPages(fullText, scaledMaxLines, scaledCharsPerLine);
+
+      const pages = [];
+      pages.push(`
+        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
+          <div class="book-cover-cat">${escapeHtml(article.category)} · #${article.id}</div>
+          <h2 class="book-cover-title">${escapeHtml(article.title)}</h2>
+          <div class="book-cover-rule" style="background:${theme.accent}"></div>
+          <div class="book-cover-meta">${article.date} · ${readMin} min read</div>
+          <div class="book-cover-hint">모서리를 넘겨 읽어보세요</div>
+        </div>
+      `);
+
+      contentPages.forEach((paras, idx) => {
+        const bodyHtml = paras.map((item) => {
+          if (item && typeof item === 'object' && item.type === 'image') {
+            return `<figure class="book-page-figure"><img class="book-page-img" src="${escapeHtml(item.src)}" alt="${escapeHtml(item.alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.book-page-figure').style.display='none'"></figure>`;
+          }
+          return `<p>${escapeHtml(item)}</p>`;
+        }).join('');
+        pages.push(`
+          <div class="book-page">
+            <div class="book-page-head">${escapeHtml(article.title)}</div>
+            <div class="book-page-rule"></div>
+            <div class="book-page-body">${bodyHtml}</div>
+            <div class="book-page-num">${idx + 1}</div>
+          </div>
+        `);
+      });
+
+      const neighbors = (neighborMap.get(article.id) || []).slice(0, 4);
+      const relHtml = neighbors.map((nid) => {
+        const target = articleMap.get(nid);
+        if (!target) return '';
+        return `<button type="button" class="book-rel-link" data-rel-id="${target.id}">#${target.id} ${escapeHtml(target.title)} ↗</button>`;
+      }).join('');
+
+      pages.push(`
+        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
+          <div class="book-cover-cat">Dr. Brooks Thoughts</div>
+          <h3 class="book-cover-title" style="font-size:4.8cqw;">이어서 읽을 사유</h3>
+          <div class="book-cover-rule" style="margin:3.5cqw 0;background:${theme.accent}"></div>
+          <div class="book-back-related">${relHtml || '<p style="font-size:3.2cqw;opacity:0.75;">상단 브런치 원문 버튼을 눌러 원문을 볼 수 있습니다.</p>'}</div>
+        </div>
+      `);
+      return pages;
+    }
+
+    function stepBookFontScale(delta) {
+      const idx = FONT_SCALES.indexOf(bookFontScale);
+      const nextIdx = Math.max(0, Math.min(FONT_SCALES.length - 1, idx + delta));
+      if (nextIdx === idx) return;
+      bookFontScale = FONT_SCALES[nextIdx];
+      localStorage.setItem('drbrooks-book-font-scale', String(bookFontScale));
+      syncBookFontUI();
+
+      if (currentBook && currentArticle) {
+        const prevSpread = currentBook.getSpread();
+        const prevSpreads = currentBook.getSpreads();
+        const ratio = prevSpread > 0 && prevSpreads > 1 ? prevSpread / (prevSpreads - 1) : 0;
+        const pages = buildBookPages(currentArticle, currentFullText);
+        currentBook.destroy();
+        const isSingleNow = preferredLayoutMode === 'single' ||
+          (preferredLayoutMode === 'auto' && (
+            window.innerWidth < 520 ||
+            (window.innerHeight > window.innerWidth && window.innerWidth < 900) ||
+            window.innerWidth < 660
+          ));
+        const newSpreads = isSingleNow ? pages.length : Math.floor(pages.length / 2) + 1;
+        const targetSpread = prevSpread === 0 ? 0 : Math.max(1, Math.round(ratio * (newSpreads - 1)));
+        currentBook = window.mountPageFlip(mountEl, pages, {
+          layoutMode: preferredLayoutMode,
+          initialSpread: targetSpread,
+          onModeChange: syncBookShellMode,
+        });
+      }
+    }
+
+    if (fontDecBtn) fontDecBtn.addEventListener('click', () => stepBookFontScale(-1));
+    if (fontIncBtn) fontIncBtn.addEventListener('click', () => stepBookFontScale(1));
 
     function syncBookShellMode(isSingle, frameWidth) {
       modal.classList.toggle('is-single-mode', Boolean(isSingle));
@@ -2534,54 +2672,9 @@
         }
       }
       if (!fullText) fullText = article.excerpt || '';
-      const isCompactLandscapeTablet = window.innerWidth <= 1024 && window.innerWidth > window.innerHeight;
-      const contentPages = isCompactLandscapeTablet
-        ? splitIntoBookPages(fullText, 19, 33)
-        : splitIntoBookPages(fullText);
-
-      const pages = [];
-      pages.push(`
-        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
-          <div class="book-cover-cat">${escapeHtml(article.category)} · #${article.id}</div>
-          <h2 class="book-cover-title">${escapeHtml(article.title)}</h2>
-          <div class="book-cover-rule" style="background:${theme.accent}"></div>
-          <div class="book-cover-meta">${article.date} · ${readMin} min read</div>
-          <div class="book-cover-hint">모서리를 넘겨 읽어보세요</div>
-        </div>
-      `);
-
-      contentPages.forEach((paras, idx) => {
-        const bodyHtml = paras.map((item) => {
-          if (item && typeof item === 'object' && item.type === 'image') {
-            return `<figure class="book-page-figure"><img class="book-page-img" src="${escapeHtml(item.src)}" alt="${escapeHtml(item.alt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.book-page-figure').style.display='none'"></figure>`;
-          }
-          return `<p>${escapeHtml(item)}</p>`;
-        }).join('');
-        pages.push(`
-          <div class="book-page">
-            <div class="book-page-head">${escapeHtml(article.title)}</div>
-            <div class="book-page-rule"></div>
-            <div class="book-page-body">${bodyHtml}</div>
-            <div class="book-page-num">${idx + 1}</div>
-          </div>
-        `);
-      });
-
-      const neighbors = (neighborMap.get(article.id) || []).slice(0, 4);
-      const relHtml = neighbors.map((nid) => {
-        const target = articleMap.get(nid);
-        if (!target) return '';
-        return `<button type="button" class="book-rel-link" data-rel-id="${target.id}">#${target.id} ${escapeHtml(target.title)} ↗</button>`;
-      }).join('');
-
-      pages.push(`
-        <div class="book-cover" style="background:${theme.bg};color:${theme.text}">
-          <div class="book-cover-cat">Dr. Brooks Thoughts</div>
-          <h3 class="book-cover-title" style="font-size:4.8cqw;">이어서 읽을 사유</h3>
-          <div class="book-cover-rule" style="margin:3.5cqw 0;background:${theme.accent}"></div>
-          <div class="book-back-related">${relHtml || '<p style="font-size:3.2cqw;opacity:0.75;">상단 브런치 원문 버튼을 눌러 원문을 볼 수 있습니다.</p>'}</div>
-        </div>
-      `);
+      currentArticle = article;
+      currentFullText = fullText;
+      const pages = buildBookPages(article, fullText);
 
       const willStartSingle = preferredLayoutMode === 'single' ||
         (preferredLayoutMode === 'auto' && (
@@ -2653,6 +2746,8 @@
           currentBook = null;
         }
         mountEl.innerHTML = '';
+        currentArticle = null;
+        currentFullText = '';
         lastOriginEl = null;
       };
 
