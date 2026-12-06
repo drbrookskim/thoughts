@@ -395,7 +395,7 @@
       const vh = backdrop ? backdrop.clientHeight : window.innerHeight;
       if (layoutMode === 'single') return true;
       if (layoutMode === 'spread') return vw < 480;
-      return vw < SINGLE_BELOW || (vh > vw && vw < 880) || vw < 660;
+      return vw < SINGLE_BELOW || (vh > vw && vw < 900) || vw < 660;
     }
 
     function measure() {
