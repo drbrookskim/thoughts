@@ -178,12 +178,55 @@
                     <i class="fa-solid fa-angles-right"></i>
                 </button>
                 <div class="graph-floating-controls">
+                    <button class="graph-float-btn" id="graph-settings-btn" title="그래프 표시 설정" aria-label="그래프 표시 설정" aria-expanded="false">
+                        <i class="fa-solid fa-sliders"></i>
+                    </button>
                     <button class="graph-float-btn" id="graph-theme-btn" title="테마 전환" aria-label="테마 전환">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                     </button>
                     <button class="graph-float-btn" id="graph-to-posts-btn" title="글보기" aria-label="글보기">
                         <i class="fa-solid fa-book-open"></i>
                     </button>
+                </div>
+                <div class="graph-settings-panel hidden" id="graph-settings-panel" role="dialog" aria-label="그래프 표시 설정">
+                    <div class="gs-head">
+                        <span class="gs-title">표시 설정</span>
+                        <button type="button" class="gs-reset-btn" id="gs-reset-btn">초기화</button>
+                    </div>
+                    <div class="gs-section">
+                        <div class="gs-row">
+                            <div class="gs-label-row">
+                                <label for="gs-node-size">노드 크기</label>
+                                <span class="gs-val" id="gs-node-size-val">1.0×</span>
+                            </div>
+                            <input type="range" id="gs-node-size" min="0.5" max="2.2" step="0.1" value="1.0">
+                        </div>
+                        <div class="gs-toggle-row">
+                            <label for="gs-hide-border">테두리 숨김</label>
+                            <input type="checkbox" id="gs-hide-border" class="gs-switch" checked>
+                        </div>
+                    </div>
+                    <div class="gs-divider"></div>
+                    <div class="gs-section">
+                        <div class="gs-row">
+                            <div class="gs-label-row">
+                                <label for="gs-link-length">링크 길이</label>
+                                <span class="gs-val" id="gs-link-length-val">1.0×</span>
+                            </div>
+                            <input type="range" id="gs-link-length" min="0.5" max="2.0" step="0.05" value="1.0">
+                        </div>
+                        <div class="gs-row">
+                            <div class="gs-label-row">
+                                <label for="gs-link-width">링크 굵기</label>
+                                <span class="gs-val" id="gs-link-width-val">1.0×</span>
+                            </div>
+                            <input type="range" id="gs-link-width" min="0.3" max="3.0" step="0.1" value="1.0">
+                        </div>
+                        <div class="gs-toggle-row">
+                            <label for="gs-show-arrows">화살표 표시</label>
+                            <input type="checkbox" id="gs-show-arrows" class="gs-switch">
+                        </div>
+                    </div>
                 </div>
                 <div id="graph-canvas"></div>
                 <div class="graph-legend" role="tablist" aria-label="카테고리 필터">

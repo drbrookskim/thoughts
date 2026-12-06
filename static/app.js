@@ -741,6 +741,181 @@ document.addEventListener('DOMContentLoaded', () => {
         if (updates.length) edgesDataset.update(updates);
     }
 
+    const GRAPH_SETTINGS_KEY = 'drbrooks-graph-display';
+    const DEFAULT_GRAPH_SETTINGS = {
+        nodeSize: 1.0,
+        hideBorder: true,
+        linkLength: 1.0,
+        linkWidth: 1.0,
+        showArrows: false
+    };
+    let graphDisplaySettings = { ...DEFAULT_GRAPH_SETTINGS };
+    try {
+        const saved = JSON.parse(localStorage.getItem(GRAPH_SETTINGS_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+            graphDisplaySettings = { ...DEFAULT_GRAPH_SETTINGS, ...saved };
+        }
+    } catch (_) {}
+
+    let graphPhysicsUpdater = null;
+
+    function saveGraphDisplaySettings() {
+        try {
+            localStorage.setItem(GRAPH_SETTINGS_KEY, JSON.stringify(graphDisplaySettings));
+        } catch (_) {}
+    }
+
+    function applyGraphDisplaySettings() {
+        const { nodeSize, hideBorder, linkLength, linkWidth, showArrows } = graphDisplaySettings;
+        if (networkInstance) {
+            const isDarkTheme = document.body.classList.contains('theme-dark');
+            const visibleBorder = isDarkTheme ? 'rgba(255, 255, 255, 0.5)' : 'rgba(15, 23, 42, 0.35)';
+            networkInstance.setOptions({
+                nodes: {
+                    borderWidth: hideBorder ? 0 : 1.6,
+                    borderWidthSelected: hideBorder ? 0 : 2.8,
+                    scaling: {
+                        min: Number((2.5 * nodeSize).toFixed(2)),
+                        max: Number((16 * nodeSize).toFixed(2))
+                    }
+                },
+                edges: {
+                    hoverWidth: Number((1.5 * linkWidth).toFixed(2)),
+                    selectionWidth: Number((1.5 * linkWidth).toFixed(2)),
+                    arrows: {
+                        to: { enabled: Boolean(showArrows), scaleFactor: 0.55 }
+                    }
+                }
+            });
+
+            if (nodesDataset) {
+                const nodeUpdates = [];
+                nodesDataset.forEach(n => {
+                    const fill = n.color && n.color.background;
+                    if (!fill) return;
+                    const nextBorder = hideBorder ? fill : visibleBorder;
+                    if (n.color.border !== nextBorder) {
+                        nodeUpdates.push({
+                            id: n.id,
+                            color: { ...n.color, border: nextBorder }
+                        });
+                    }
+                });
+                if (nodeUpdates.length) nodesDataset.update(nodeUpdates);
+            }
+
+            if (edgesDataset) {
+                const edgeUpdates = [];
+                edgesDataset.forEach(e => {
+                    const baseW = typeof e.baseWidth === 'number' ? e.baseWidth : (e.width || 0.85);
+                    const nextW = Number((baseW * linkWidth).toFixed(2));
+                    if (e.width !== nextW) {
+                        edgeUpdates.push({ id: e.id, width: nextW });
+                    }
+                });
+                if (edgeUpdates.length) edgesDataset.update(edgeUpdates);
+            }
+
+            if (typeof graphPhysicsUpdater === 'function') {
+                graphPhysicsUpdater(linkLength);
+            }
+            networkInstance.redraw();
+        }
+    }
+
+    function initGraphSettingsUI() {
+        const btn = document.getElementById('graph-settings-btn');
+        const panel = document.getElementById('graph-settings-panel');
+        const resetBtn = document.getElementById('gs-reset-btn');
+        const nodeSizeEl = document.getElementById('gs-node-size');
+        const nodeSizeVal = document.getElementById('gs-node-size-val');
+        const hideBorderEl = document.getElementById('gs-hide-border');
+        const linkLengthEl = document.getElementById('gs-link-length');
+        const linkLengthVal = document.getElementById('gs-link-length-val');
+        const linkWidthEl = document.getElementById('gs-link-width');
+        const linkWidthVal = document.getElementById('gs-link-width-val');
+        const showArrowsEl = document.getElementById('gs-show-arrows');
+        if (!btn || !panel) return;
+
+        function syncInputs() {
+            if (nodeSizeEl) nodeSizeEl.value = String(graphDisplaySettings.nodeSize);
+            if (nodeSizeVal) nodeSizeVal.textContent = `${Number(graphDisplaySettings.nodeSize).toFixed(1)}×`;
+            if (hideBorderEl) hideBorderEl.checked = Boolean(graphDisplaySettings.hideBorder);
+            if (linkLengthEl) linkLengthEl.value = String(graphDisplaySettings.linkLength);
+            if (linkLengthVal) linkLengthVal.textContent = `${Number(graphDisplaySettings.linkLength).toFixed(2).replace(/0$/, '')}×`;
+            if (linkWidthEl) linkWidthEl.value = String(graphDisplaySettings.linkWidth);
+            if (linkWidthVal) linkWidthVal.textContent = `${Number(graphDisplaySettings.linkWidth).toFixed(1)}×`;
+            if (showArrowsEl) showArrowsEl.checked = Boolean(graphDisplaySettings.showArrows);
+        }
+
+        syncInputs();
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = !panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', isOpen);
+            btn.classList.toggle('active', !isOpen);
+            btn.setAttribute('aria-expanded', String(!isOpen));
+        });
+
+        document.addEventListener('click', (e) => {
+            if (panel.classList.contains('hidden')) return;
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                panel.classList.add('hidden');
+                btn.classList.remove('active');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        if (nodeSizeEl) {
+            nodeSizeEl.addEventListener('input', () => {
+                graphDisplaySettings.nodeSize = parseFloat(nodeSizeEl.value) || 1.0;
+                syncInputs();
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+        if (hideBorderEl) {
+            hideBorderEl.addEventListener('change', () => {
+                graphDisplaySettings.hideBorder = hideBorderEl.checked;
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+        if (linkLengthEl) {
+            linkLengthEl.addEventListener('input', () => {
+                graphDisplaySettings.linkLength = parseFloat(linkLengthEl.value) || 1.0;
+                syncInputs();
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+        if (linkWidthEl) {
+            linkWidthEl.addEventListener('input', () => {
+                graphDisplaySettings.linkWidth = parseFloat(linkWidthEl.value) || 1.0;
+                syncInputs();
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+        if (showArrowsEl) {
+            showArrowsEl.addEventListener('change', () => {
+                graphDisplaySettings.showArrows = showArrowsEl.checked;
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                graphDisplaySettings = { ...DEFAULT_GRAPH_SETTINGS };
+                syncInputs();
+                saveGraphDisplaySettings();
+                applyGraphDisplaySettings();
+            });
+        }
+    }
+    initGraphSettingsUI();
+
     document.querySelectorAll('.rel-chip').forEach(btn => {
         btn.addEventListener('click', () => {
             const rel = btn.getAttribute('data-relation');
@@ -1177,13 +1352,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const metaById = {};
         (items || []).forEach(article => { metaById[article.id] = article; });
 
+        const linkLen = graphDisplaySettings.linkLength || 1.0;
+        const ptsRaw = data.nodes.map(n => ({ x: Math.round(n.x), y: Math.round(n.y) }));
+        const graphCenter = ptsRaw.length ? {
+            x: ptsRaw.reduce((s, p) => s + p.x, 0) / ptsRaw.length,
+            y: ptsRaw.reduce((s, p) => s + p.y, 0) / ptsRaw.length
+        } : { x: 0, y: 0 };
+
         const positions = {};
         const entranceStart = {};
         const nodeById = {};
         data.nodes.forEach(node => {
-            positions[node.id] = { x: node.x, y: node.y };
+            const sx = graphCenter.x + (node.x - graphCenter.x) * linkLen;
+            const sy = graphCenter.y + (node.y - graphCenter.y) * linkLen;
+            positions[node.id] = { x: sx, y: sy };
             // Everything starts pulled in toward the centre and blooms outward.
-            entranceStart[node.id] = { x: node.x * 0.25, y: node.y * 0.25 };
+            entranceStart[node.id] = { x: sx * 0.25, y: sy * 0.25 };
             nodeById[node.id] = node;
         });
         graphNodeLookup = nodeById;
@@ -1229,19 +1413,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? `${node.label}\n(개념 · ${node.categories.join(', ')})`
                     : node.label);
 
+            const visibleBorder = isDark ? 'rgba(255, 255, 255, 0.5)' : 'rgba(15, 23, 42, 0.35)';
+            const nodeBorderColor = graphDisplaySettings.hideBorder ? fill : visibleBorder;
+
             return {
                 id: node.id,
                 title: titleText,
-                x: Math.round(node.x),
-                y: Math.round(node.y),
+                x: Math.round(positions[node.id].x),
+                y: Math.round(positions[node.id].y),
                 value: node.degree + 1,
                 color: {
                     background: fill,
-                    border: fill,
+                    border: nodeBorderColor,
                     // Dragging selects the node, which draws this border — it used to be
                     // the fixed hover-focus blue regardless of the node's own colour.
                     // Matching fill keeps the dot reading as itself while it moves.
-                    highlight: { background: fill, border: fill },
+                    highlight: { background: fill, border: nodeBorderColor },
                     hover: { background: fill, border: edgeFocus }
                 },
                 font: {
@@ -1272,6 +1459,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const w = typeof edge.weight === 'number' ? edge.weight : 0.5;
             const isConceptLink = rel === 'has_concept';
             const isConceptPair = rel === 'related_concept';
+            const baseWidth = isConceptPair ? 1.1 : (isConceptLink ? 0.7 : Number((0.7 + w * 1.4).toFixed(2)));
             return {
                 id: 'e' + idx,
                 from: edge.from,
@@ -1279,7 +1467,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 relation: rel,
                 hidden: !activeRelations.has(rel),
                 dashes: isConceptPair ? [2, 3] : (isConceptLink ? [3, 4] : false),
-                width: isConceptPair ? 1.1 : (isConceptLink ? 0.7 : Number((0.7 + w * 1.4).toFixed(2))),
+                baseWidth,
+                width: Number((baseWidth * graphDisplaySettings.linkWidth).toFixed(2)),
                 arrows: undefined,
                 color: {
                     color: isConceptPair ? (isDark ? 'rgba(239, 144, 53, 0.38)' : 'rgba(35, 36, 40, 0.28)') : edgeIdle,
@@ -1298,18 +1487,21 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             nodes: {
                 shape: 'dot',
-                borderWidth: 0,
-                borderWidthSelected: 2,
+                borderWidth: graphDisplaySettings.hideBorder ? 0 : 1.6,
+                borderWidthSelected: graphDisplaySettings.hideBorder ? 0 : 2.8,
                 scaling: {
-                    min: 2.5,
-                    max: 16
+                    min: Number((2.5 * graphDisplaySettings.nodeSize).toFixed(2)),
+                    max: Number((16 * graphDisplaySettings.nodeSize).toFixed(2))
                 }
             },
             edges: {
                 width: 0.85,
                 color: { hover: edgeFocus },
-                hoverWidth: 1.5,
-                selectionWidth: 1.5,
+                hoverWidth: Number((1.5 * graphDisplaySettings.linkWidth).toFixed(2)),
+                selectionWidth: Number((1.5 * graphDisplaySettings.linkWidth).toFixed(2)),
+                arrows: {
+                    to: { enabled: Boolean(graphDisplaySettings.showArrows), scaleFactor: 0.55 }
+                },
                 smooth: false
             },
             interaction: {
@@ -1371,20 +1563,47 @@ document.addEventListener('DOMContentLoaded', () => {
             // Hookean edge springs + soft local repulsion + gentle home tether so
             // dragging and releasing a node behaves like Obsidian's elastic web.
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const baseHomes = {};
             const simHomes = {};
             const simVel = {};
             data.nodes.forEach(n => {
-                simHomes[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
+                const bx = Math.round(n.x);
+                const by = Math.round(n.y);
+                baseHomes[n.id] = { x: bx, y: by };
+                simHomes[n.id] = {
+                    x: graphCenter.x + (bx - graphCenter.x) * linkLen,
+                    y: graphCenter.y + (by - graphCenter.y) * linkLen
+                };
                 simVel[n.id] = { vx: 0, vy: 0 };
             });
 
             // Precompute each edge's natural rest length from the settled layout
             const simEdges = (data.edges || []).map(e => {
-                const a = simHomes[e.from];
-                const b = simHomes[e.to];
-                const rest = (a && b) ? Math.max(45, Math.hypot(a.x - b.x, a.y - b.y)) : 100;
-                return { from: e.from, to: e.to, rest, weight: e.weight || 0.5 };
+                const a = baseHomes[e.from];
+                const b = baseHomes[e.to];
+                const baseRest = (a && b) ? Math.max(45, Math.hypot(a.x - b.x, a.y - b.y)) : 100;
+                return { from: e.from, to: e.to, baseRest, rest: baseRest * linkLen, weight: e.weight || 0.5 };
             });
+
+            graphPhysicsUpdater = (nextLinkLen) => {
+                const len = nextLinkLen || 1.0;
+                const bodies = networkInstance && networkInstance.body && networkInstance.body.nodes;
+                for (let i = 0; i < nodeIds.length; i++) {
+                    const id = nodeIds[i];
+                    const bh = baseHomes[id];
+                    const nx = graphCenter.x + (bh.x - graphCenter.x) * len;
+                    const ny = graphCenter.y + (bh.y - graphCenter.y) * len;
+                    simHomes[id].x = nx;
+                    simHomes[id].y = ny;
+                    if (reduceMotion && bodies && bodies[id]) {
+                        bodies[id].x = nx;
+                        bodies[id].y = ny;
+                    }
+                }
+                for (let i = 0; i < simEdges.length; i++) {
+                    simEdges[i].rest = simEdges[i].baseRest * len;
+                }
+            };
 
             let draggedNodeId = null;
             let lastSimTime = performance.now();
@@ -1576,7 +1795,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         meta.baseWidth = ctx.measureText(meta.text).width;
                     }
                     const textW = meta.baseWidth * (fontSize / meta.baseSize);
-                    const dotScreenR = Math.min(20, Math.max(2.5, meta.dotRadius * Math.min(scale, 1.3)));
+                    const dotScreenR = Math.min(28, Math.max(2.5, meta.dotRadius * graphDisplaySettings.nodeSize * Math.min(scale, 1.3)));
                     const labelY = domPos.y + dotScreenR + 4;
 
                     const padX = 6;
