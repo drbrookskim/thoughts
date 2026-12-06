@@ -1196,6 +1196,10 @@ document.addEventListener('DOMContentLoaded', () => {
             maxY: Math.max(...pts.map(p => p.y))
         } : null;
 
+        const maxNodeDegree = data.nodes.reduce((m, n) => Math.max(m, n.degree || 0), 1);
+        const labelMetaById = {};
+        const sortedLabelIds = [];
+
         // 1. Build Nodes. Articles carry their category colour; concepts are the
         // neutral connective tissue between them and stay muted.
         const nodesArray = data.nodes.map(node => {
@@ -1208,6 +1212,17 @@ document.addEventListener('DOMContentLoaded', () => {
             let nodeLabel = node.label;
             if (nodeLabel.length > 25) nodeLabel = nodeLabel.substring(0, 24) + "...";
 
+            labelMetaById[node.id] = {
+                id: String(node.id),
+                text: nodeLabel,
+                isArticle,
+                degree: node.degree || 0,
+                baseSize: isArticle ? 11.5 : 9.5,
+                dotRadius: 2.5 + ((node.degree || 0) / maxNodeDegree) * 13.5,
+                baseWidth: null
+            };
+            sortedLabelIds.push(String(node.id));
+
             const titleText = isArticle
                 ? `${node.label}\n(${node.category} | ${(meta && meta.date) || node.date || ''})`
                 : (node.categories && node.categories.length
@@ -1216,7 +1231,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return {
                 id: node.id,
-                label: nodeLabel,
                 title: titleText,
                 x: Math.round(node.x),
                 y: Math.round(node.y),
@@ -1231,11 +1245,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     hover: { background: fill, border: edgeFocus }
                 },
                 font: {
-                    size: isArticle ? 11 : 9,
+                    size: 0,
                     color: labelColor,
                     face: 'Inter, sans-serif'
                 }
             };
+        });
+
+        sortedLabelIds.sort((a, b) => {
+            const ma = labelMetaById[a];
+            const mb = labelMetaById[b];
+            if (ma.isArticle !== mb.isArticle) return ma.isArticle ? -1 : 1;
+            return mb.degree - ma.degree;
         });
 
         // 2. Edges come straight from the build. Arrows only on article→concept links,
@@ -1281,8 +1302,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 borderWidthSelected: 2,
                 scaling: {
                     min: 2.5,
-                    max: 16,
-                    label: { enabled: true, min: 9, max: 16, drawThreshold: 7 }
+                    max: 16
                 }
             },
             edges: {
@@ -1494,9 +1514,102 @@ document.addEventListener('DOMContentLoaded', () => {
                 draggedNodeId = null;
             });
 
+            let graphHoveredNodeId = null;
+
+            // Collision-free label renderer: draws hovered/selected/hub labels first
+            // and skips any label whose screen-space bounding box overlaps an already
+            // placed label.
+            networkInstance.on("afterDrawing", (ctx) => {
+                const viewW = container.clientWidth || ctx.canvas.clientWidth;
+                const viewH = container.clientHeight || ctx.canvas.clientHeight;
+                if (!viewW || !viewH) return;
+
+                const pr = ctx.canvas.width / viewW;
+                const scale = networkInstance.getScale();
+                const positions = networkInstance.getPositions();
+                const selectedIds = networkInstance.getSelectedNodes().map(String);
+                const selectedSet = new Set(selectedIds);
+                const hoveredId = graphHoveredNodeId ? String(graphHoveredNodeId) : null;
+                const hoveredNeighbors = hoveredId ? (graphAdjacency[hoveredId] || new Set()) : null;
+                const hasFocusDimming = graphDimmed.size > 0;
+
+                const priorityIds = [];
+                const seen = new Set();
+                const pushId = (rawId) => {
+                    const id = String(rawId);
+                    if (!seen.has(id) && labelMetaById[id]) {
+                        seen.add(id);
+                        priorityIds.push(id);
+                    }
+                };
+                if (hoveredId) pushId(hoveredId);
+                selectedIds.forEach(pushId);
+                if (hoveredNeighbors) hoveredNeighbors.forEach(pushId);
+                for (let i = 0; i < sortedLabelIds.length; i++) {
+                    pushId(sortedLabelIds[i]);
+                }
+
+                ctx.save();
+                ctx.setTransform(pr, 0, 0, pr, 0, 0);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = 3;
+                const haloColor = isDark ? 'rgba(17, 17, 17, 0.82)' : 'rgba(255, 255, 255, 0.88)';
+                const zoomFactor = Math.pow(Math.max(0.42, scale), 0.28);
+
+                const placedBoxes = [];
+                for (let i = 0; i < priorityIds.length; i++) {
+                    const id = priorityIds[i];
+                    const isFocused = id === hoveredId || selectedSet.has(id) || (hoveredNeighbors && hoveredNeighbors.has(id));
+                    if (hasFocusDimming && !isFocused && graphDimmed.has(id)) continue;
+
+                    const pos = positions[id];
+                    if (!pos) continue;
+                    const domPos = networkInstance.canvasToDOM(pos);
+                    if (domPos.x < -120 || domPos.x > viewW + 120 || domPos.y < -40 || domPos.y > viewH + 40) continue;
+
+                    const meta = labelMetaById[id];
+                    const fontSize = Math.round(Math.max(9.5, Math.min(14, meta.baseSize * zoomFactor)) * 10) / 10;
+                    if (meta.baseWidth === null) {
+                        ctx.font = `500 ${meta.baseSize}px Inter, sans-serif`;
+                        meta.baseWidth = ctx.measureText(meta.text).width;
+                    }
+                    const textW = meta.baseWidth * (fontSize / meta.baseSize);
+                    const dotScreenR = Math.min(20, Math.max(2.5, meta.dotRadius * Math.min(scale, 1.3)));
+                    const labelY = domPos.y + dotScreenR + 4;
+
+                    const padX = 6;
+                    const padY = 3;
+                    const x1 = domPos.x - textW / 2 - padX;
+                    const x2 = domPos.x + textW / 2 + padX;
+                    const y1 = labelY - padY;
+                    const y2 = labelY + fontSize + padY;
+
+                    let collides = false;
+                    for (let j = 0; j < placedBoxes.length; j++) {
+                        const b = placedBoxes[j];
+                        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+                            collides = true;
+                            break;
+                        }
+                    }
+                    if (collides) continue;
+                    placedBoxes.push({ x1, y1, x2, y2 });
+
+                    ctx.font = `${isFocused ? 600 : 500} ${fontSize}px Inter, sans-serif`;
+                    ctx.strokeStyle = haloColor;
+                    ctx.strokeText(meta.text, domPos.x, labelY);
+                    ctx.fillStyle = labelColor;
+                    ctx.fillText(meta.text, domPos.x, labelY);
+                }
+                ctx.restore();
+            });
+
             // Obsidian-style hover focus: highlight connected nodes, fade rest
             networkInstance.on("hoverNode", function (params) {
                 clearTimeout(graphBlurTimer);
+                graphHoveredNodeId = params.node;
                 const neighbors = graphAdjacency[params.node] || new Set();
                 applyGraphDimming(id => id === params.node || neighbors.has(id));
             });
@@ -1506,6 +1619,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // the current state instead.
             networkInstance.on("blurNode", function () {
                 clearTimeout(graphBlurTimer);
+                graphHoveredNodeId = null;
                 graphBlurTimer = setTimeout(restoreGraphFocus, 120);
             });
 
