@@ -1008,7 +1008,7 @@
         color: #f8fafc;
       }
     }
-    @media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) {
+    @media (min-width: 500px) and (max-width: 900px) and (orientation: portrait) {
       .book-modal-shell.is-single .book-page {
         padding: 4.5cqw 7cqw 3cqw;
       }
@@ -1022,6 +1022,97 @@
       }
       .book-modal-shell.is-single .book-page-num {
         font-size: 2.2cqw;
+      }
+    }
+    @media (max-width: 920px) and (min-height: 480px) and (orientation: landscape) {
+      .modal-backdrop:not(.is-single-mode) {
+        padding: 0;
+        background: #fbfaf7;
+        backdrop-filter: none;
+      }
+      body.dark .modal-backdrop:not(.is-single-mode) {
+        background: #18181b;
+      }
+      .book-modal-shell:not(.is-single) {
+        width: 100%;
+        height: 100dvh;
+        gap: 0;
+        padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+      }
+      .book-modal-shell:not(.is-single) .book-modal-topbar {
+        padding: 8px 16px 6px;
+        color: #334155;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        flex-shrink: 0;
+      }
+      body.dark .book-modal-shell:not(.is-single) .book-modal-topbar {
+        color: #e2e8f0;
+        border-bottom-color: rgba(255, 255, 255, 0.08);
+      }
+      .book-modal-shell:not(.is-single) .book-top-btn {
+        background: rgba(15, 23, 42, 0.06);
+        border-color: rgba(15, 23, 42, 0.14);
+        color: #1e293b;
+      }
+      body.dark .book-modal-shell:not(.is-single) .book-top-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.18);
+        color: #f8fafc;
+      }
+      .book-modal-shell:not(.is-single) #pageflip-mount {
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .book-modal-shell:not(.is-single) .pf-frame {
+        flex: 1;
+        min-height: 0;
+      }
+      .book-modal-shell:not(.is-single) .pf-slider {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        border-radius: 0;
+      }
+      .book-modal-shell:not(.is-single) .pf-book {
+        aspect-ratio: auto;
+        width: 100%;
+        height: 100%;
+      }
+      .book-modal-shell:not(.is-single) .pf-paper {
+        border-radius: 0;
+      }
+      .book-modal-shell:not(.is-single) .pf-nav {
+        margin-top: 0;
+        padding: 6px 16px 10px;
+        width: 100%;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #475569;
+      }
+      body.dark .book-modal-shell:not(.is-single) .pf-nav {
+        color: rgba(248, 250, 252, 0.8);
+      }
+      .book-modal-shell:not(.is-single) .pf-nav-btn {
+        background: rgba(15, 23, 42, 0.06);
+        border-color: rgba(15, 23, 42, 0.14);
+        color: #1e293b;
+      }
+      body.dark .book-modal-shell:not(.is-single) .pf-nav-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.18);
+        color: #f8fafc;
+      }
+      .book-modal-shell:not(.is-single) .book-page {
+        padding: 4cqw 5.2cqw 2.8cqw;
+      }
+      .book-modal-shell:not(.is-single) .book-page-body {
+        font-size: calc(3.25cqw * var(--book-font-scale, 1));
+        line-height: 1.68;
+        gap: 1.4cqw;
       }
     }
     @media (max-width: 519px) {
@@ -1314,7 +1405,7 @@
     </div>
   </div>
 
-  <script src="./static/page-flip.js?v=20261207-1"></script>
+  <script src="./static/page-flip.js?v=20261207-2"></script>
   <script>
     let articles = [];
     const categories = {
@@ -2459,12 +2550,28 @@
     }
     syncBookFontUI();
 
+    function isSingleBookLayout(vw = window.innerWidth, vh = window.innerHeight) {
+      if (preferredLayoutMode === 'single') return true;
+      if (preferredLayoutMode === 'spread') return vw < 480;
+      return Math.min(vw, vh) < 500 || (vh > vw && vw < 900);
+    }
+
     function buildBookPages(article, fullText) {
       const theme = getEditionTheme(article.category);
       const readMin = Math.max(1, Math.round((article.size_kb || 4) / 2.2));
-      const isCompactLandscapeTablet = window.innerWidth <= 1024 && window.innerWidth > window.innerHeight;
-      const baseMaxLines = isCompactLandscapeTablet ? 19 : 21.5;
-      const baseCharsPerLine = isCompactLandscapeTablet ? 33 : 37;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isCompactLandscapeTablet = vw <= 1024 && vw > vh && Math.min(vw, vh) >= 500;
+      const isPortraitFoldOrTablet = vh > vw && vw < 900 && Math.min(vw, vh) >= 500;
+      let baseMaxLines = isCompactLandscapeTablet ? 18.5 : 21.5;
+      let baseCharsPerLine = isCompactLandscapeTablet ? 31 : 37;
+      if (isPortraitFoldOrTablet) {
+        const paperRatio = (vh - 104) / vw;
+        if (paperRatio < 1.15) {
+          baseMaxLines = Math.max(14.5, Math.round(paperRatio * 18 * 10) / 10);
+          baseCharsPerLine = 38;
+        }
+      }
       const scaledMaxLines = Math.max(11, baseMaxLines / bookFontScale);
       const scaledCharsPerLine = Math.max(18, Math.round(baseCharsPerLine / bookFontScale));
       const contentPages = splitIntoBookPages(fullText, scaledMaxLines, scaledCharsPerLine);
@@ -2529,12 +2636,7 @@
         const ratio = prevSpread > 0 && prevSpreads > 1 ? prevSpread / (prevSpreads - 1) : 0;
         const pages = buildBookPages(currentArticle, currentFullText);
         currentBook.destroy();
-        const isSingleNow = preferredLayoutMode === 'single' ||
-          (preferredLayoutMode === 'auto' && (
-            window.innerWidth < 520 ||
-            (window.innerHeight > window.innerWidth && window.innerWidth < 900) ||
-            window.innerWidth < 660
-          ));
+        const isSingleNow = isSingleBookLayout();
         const newSpreads = isSingleNow ? pages.length : Math.floor(pages.length / 2) + 1;
         const targetSpread = prevSpread === 0 ? 0 : Math.max(1, Math.round(ratio * (newSpreads - 1)));
         currentBook = window.mountPageFlip(mountEl, pages, {
@@ -2676,12 +2778,7 @@
       currentFullText = fullText;
       const pages = buildBookPages(article, fullText);
 
-      const willStartSingle = preferredLayoutMode === 'single' ||
-        (preferredLayoutMode === 'auto' && (
-          window.innerWidth < 520 ||
-          (window.innerHeight > window.innerWidth && window.innerWidth < 900) ||
-          window.innerWidth < 660
-        ));
+      const willStartSingle = isSingleBookLayout();
       syncBookShellMode(willStartSingle, shellEl.clientWidth);
       modal.classList.add('open');
       currentBook = window.mountPageFlip(mountEl, pages, {

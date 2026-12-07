@@ -431,11 +431,11 @@
 
     function isNarrowLayout() {
       const backdrop = frame.closest('.modal-backdrop');
-      const vw = backdrop ? backdrop.clientWidth : window.innerWidth;
-      const vh = backdrop ? backdrop.clientHeight : window.innerHeight;
+      const vw = (backdrop && backdrop.clientWidth) || window.innerWidth;
+      const vh = (backdrop && backdrop.clientHeight) || window.innerHeight;
       if (layoutMode === 'single') return true;
       if (layoutMode === 'spread') return vw < 480;
-      return vw < SINGLE_BELOW || (vh > vw && vw < 900) || vw < 660;
+      return Math.min(vw, vh) < 500 || (vh > vw && vw < 900);
     }
 
     function measure() {
